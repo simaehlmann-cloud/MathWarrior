@@ -21,10 +21,10 @@
   --stage: 46%;
   --weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28' fill='none' stroke='%237f8ee6' stroke-width='1.6' stroke-dasharray='4 3.4' stroke-linecap='round' opacity='.34'%3E%3Cpath d='M0 28a28 28 0 0 1 56 0M9 28a19 19 0 0 1 38 0M18 28a10 10 0 0 1 20 0M-28 14a28 28 0 0 1 56 0M28 14a28 28 0 0 1 56 0M-19 14a19 19 0 0 1 38 0M37 14a19 19 0 0 1 38 0'/%3E%3C/svg%3E");
 }
-* { box-sizing: border-box; font-family: 'Grandstander', 'Trebuchet MS', sans-serif; user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; font-family: 'Grandstander', 'Trebuchet MS', sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 html, body { overscroll-behavior: none; height: 100%; }
-body { margin: 0; background: #141840; color: var(--paper); font-weight: 600; display: flex; justify-content: center; align-items: center; height: 100svh; overflow: hidden; }
-#game-container { width: 100%; max-width: 600px; height: 100svh; max-height: calc(850px + var(--safe-top) + var(--safe-bottom)); position: relative; overflow: hidden; background: var(--cloth-d); border-top: var(--safe-top) solid #000; border-bottom: var(--safe-bottom) solid #000; }
+body { margin: 0; background: #141840; color: var(--paper); font-weight: 600; display: flex; justify-content: center; align-items: center; height: 100vh; height: 100svh; overflow: hidden; }
+#game-container { width: 100%; max-width: 600px; height: 100vh; height: 100svh; max-height: calc(850px + var(--safe-top) + var(--safe-bottom)); position: relative; overflow: hidden; background: var(--cloth-d); border-top: var(--safe-top) solid #000; border-bottom: var(--safe-bottom) solid #000; }
 .ico { width: 1.25em; height: 1.25em; vertical-align: -.28em; display: inline-block; overflow: visible; flex: none; }
 
 /* Szene (Phaser) liegt hinter Startbild und Spiel */
@@ -88,7 +88,7 @@ h1 { font-size: 28px; text-shadow: 0 3px 0 var(--ink); } h2 { font-size: 23px; t
 
 #input-zone { position: absolute; left: 0; right: 0; bottom: 0; height: calc(100% - var(--stage)); z-index: 20; background: var(--weave), linear-gradient(var(--cloth), var(--cloth-dd)); border-top: 4px solid var(--ink); box-shadow: inset 0 5px 0 #4a57b8; display: flex; flex-direction: column; align-items: center; padding: 0 14px 10px; gap: 9px; }
 /* Papierrolle mit der Aufgabe, ragt in die Szene hinein */
-#scroll { position: relative; width: calc(100% - 22px); max-width: 420px; height: clamp(62px, 10.4svh, 86px); margin-top: clamp(-30px, -3.2svh, -20px); flex: none; background: linear-gradient(#fffaf0, var(--paper) 55%, #f6e0b6); border: 3px solid var(--ink); border-width: 3px 0; display: flex; align-items: center; justify-content: center; color: var(--ink); }
+#scroll { position: relative; width: calc(100% - 22px); max-width: 420px; height: 76px; height: clamp(62px, 10.4svh, 86px); margin-top: -26px; margin-top: clamp(-30px, -3.2svh, -20px); flex: none; background: linear-gradient(#fffaf0, var(--paper) 55%, #f6e0b6); border: 3px solid var(--ink); border-width: 3px 0; display: flex; align-items: center; justify-content: center; color: var(--ink); }
 #scroll::before, #scroll::after { content: ''; position: absolute; top: -9px; bottom: -9px; width: 16px; background: linear-gradient(90deg, #7c4a2e, #c98d5a 45%, #7c4a2e); border: 3px solid var(--ink); border-radius: 8px; } #scroll::before { left: -9px; } #scroll::after { right: -9px; }
 #question { font: 400 32px/1.12 'Mochiy', sans-serif; padding: 0 14px; white-space: nowrap; } #question .ico { width: 1em; height: 1em; vertical-align: -.14em; }
 #question small { display: block; font: 800 15px/1.1 'Grandstander', sans-serif; margin-bottom: 5px; } #question small.bad { color: #c22a26; } #question small.good { color: #1f7a44; }
@@ -128,7 +128,7 @@ h1 { font-size: 28px; text-shadow: 0 3px 0 var(--ink); } h2 { font-size: 23px; t
 .card button { display: block; width: 100%; margin: 10px 0 0; font-size: 16.5px; padding-left: 8px; padding-right: 8px; }
 .card .figure { height: 150px; margin: -78px auto 6px; } .card .figure svg { height: 100%; width: auto; overflow: visible; }
 .card p { font-size: 17px; line-height: 1.35; margin: 6px 0; white-space: pre-line; }
-#about-overlay .card { text-align: left; max-height: 86svh; overflow-y: auto; max-width: 440px; } #about-overlay .card::before { display: none; } #about-overlay h2 { text-align: center; } #about-overlay h3 { margin: 16px 0 4px; }
+#about-overlay .card { text-align: left; max-height: 86vh; max-height: 86svh; overflow-y: auto; max-width: 440px; } #about-overlay .card::before { display: none; } #about-overlay h2 { text-align: center; } #about-overlay h3 { margin: 16px 0 4px; }
 #pg-task { font: 400 27px 'Mochiy', sans-serif; margin: 12px 0; color: var(--gold); } #pg-error { color: #ffb0a3; font-size: 14px; min-height: 26px; margin-top: 8px; }
 input { font: 800 20px 'Grandstander', sans-serif; user-select: text; -webkit-user-select: text; padding: 10px 8px 7px; width: 170px; text-align: center; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 13px; }
 
@@ -937,6 +937,14 @@ const ART = (() => {
    Jede Welt besteht aus Himmel, fuenf Tiefenebenen, Boden und Vordergrund.
    Gemalt wird einmal beim Betreten der Welt auf Canvas-Kacheln.
    ===================================================================== */
+// Abgerundete Rechtecke fuer aeltere Geraete (iOS 15, alte Android-WebViews), die roundRect noch nicht kennen
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+    const m = Math.min(w, h) / 2, q = (Array.isArray(r) ? r : [r, r, r, r]).map(v => Math.max(0, Math.min(v || 0, m)));
+    this.moveTo(x + q[0], y); this.arcTo(x + w, y, x + w, y + h, q[1]); this.arcTo(x + w, y + h, x, y + h, q[2]); this.arcTo(x, y + h, x, y, q[3]); this.arcTo(x, y, x + w, y, q[0]); this.closePath();
+  };
+}
+
 const SCENERY = (() => {
   const H = 360, D = 2, TW = 960, INK = ART.INK;
   /* ------------------- Hintergruende (Canvas) ------------------- */
