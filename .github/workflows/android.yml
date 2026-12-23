@@ -25,7 +25,7 @@ jobs:
       # Erst wenn KEYSTORE_BASE64 als Secret hinterlegt ist, laufen die Signier-Schritte.
       HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' }}
       # Vorderer Teil der Versionsnummer. Bei groesseren Updates hier hochzaehlen (1.1, 1.2, ...).
-      VERSION_BASE: '1.0'
+      VERSION_BASE: '2.0'
 
     steps:
       - name: Code auschecken
