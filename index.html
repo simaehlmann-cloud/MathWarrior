@@ -90,7 +90,7 @@ h1 { font-size: 28px; text-shadow: 0 3px 0 var(--ink); } h2 { font-size: 23px; t
 /* Papierrolle mit der Aufgabe, ragt in die Szene hinein */
 #scroll { position: relative; width: calc(100% - 22px); max-width: 420px; height: 76px; height: clamp(62px, 10.4svh, 86px); margin-top: -26px; margin-top: clamp(-30px, -3.2svh, -20px); flex: none; background: linear-gradient(#fffaf0, var(--paper) 55%, #f6e0b6); border: 3px solid var(--ink); border-width: 3px 0; display: flex; align-items: center; justify-content: center; color: var(--ink); }
 #scroll::before, #scroll::after { content: ''; position: absolute; top: -9px; bottom: -9px; width: 16px; background: linear-gradient(90deg, #7c4a2e, #c98d5a 45%, #7c4a2e); border: 3px solid var(--ink); border-radius: 8px; } #scroll::before { left: -9px; } #scroll::after { right: -9px; }
-#question { font: 400 32px/1.12 'Mochiy', sans-serif; padding: 0 14px; white-space: nowrap; } #question .ico { width: 1em; height: 1em; vertical-align: -.14em; }
+#question { font: 400 32px/1.12 'Mochiy', sans-serif; text-align: center; max-width: calc(100% - 28px); white-space: nowrap; text-wrap: balance; } #question .nb { white-space: nowrap; } #question .nb, #question b { font-family: 'Mochiy', sans-serif; } #question .ico { width: 1em; height: 1em; vertical-align: -.14em; }
 #question small { display: block; font: 800 15px/1.1 'Grandstander', sans-serif; margin-bottom: 5px; } #question small.bad { color: #c22a26; } #question small.good { color: #1f7a44; }
 #question b { font-weight: 400; } #question .bad { color: #c22a26; } #question .good { color: #1f7a44; }
 .slot { display: inline-grid; place-items: center; min-width: 1.75em; height: 1.36em; padding: 0 .26em; margin: 0 .08em; border: 3px solid var(--ink); border-radius: 11px; background: #fff; box-shadow: inset 0 3px 0 rgba(29,26,56,.13); vertical-align: middle; line-height: 1; }
@@ -106,6 +106,7 @@ h1 { font-size: 28px; text-shadow: 0 3px 0 var(--ink); } h2 { font-size: 23px; t
 
 .numpad-container { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 9px 9px; width: 100%; max-width: 360px; max-height: 330px; padding-bottom: 5px; }
 .num-btn { margin: 0; padding: 0; font: 400 27px/1 'Mochiy', sans-serif; color: var(--ink); text-shadow: none; background: linear-gradient(#fffdf6, #fbeccc); border-radius: 14px; box-shadow: inset 0 2px 0 #fff, inset 0 -4px 0 #e5c893, 0 5px 0 #2f8a63, 0 8px 0 var(--ink); }
+.numpad-container.opening { animation: padIn .45s ease-out; } @keyframes padIn { from { opacity: .25; } }
 .num-btn:active { transform: translateY(5px); box-shadow: inset 0 2px 0 #fff, inset 0 -2px 0 #e5c893, 0 1px 0 #2f8a63, 0 3px 0 var(--ink); }
 .num-btn:disabled { filter: none; } .num-btn .ico { width: 30px; height: 30px; vertical-align: middle; }
 #del-btn { background: #8d99d8; box-shadow: inset 0 2px 0 #c3cbf5, inset 0 -4px 0 #6672b5, 0 5px 0 #4a549a, 0 8px 0 var(--ink); }
@@ -316,10 +317,10 @@ input { font: 800 20px 'Grandstander', sans-serif; user-select: text; -webkit-us
             <div id="touch-display-area"></div>
             <div class="pad-wrap">
                 <div class="numpad-container">
-                    <button class="num-btn" onclick="pressKey('1')">1</button><button class="num-btn" onclick="pressKey('2')">2</button><button class="num-btn" onclick="pressKey('3')">3</button><button class="num-btn" onclick="pressKey('4')">4</button><button class="num-btn" onclick="pressKey('5')">5</button><button class="num-btn" onclick="pressKey('6')">6</button><button class="num-btn" onclick="pressKey('7')">7</button><button class="num-btn" onclick="pressKey('8')">8</button><button class="num-btn" onclick="pressKey('9')">9</button>
-                    <button id="del-btn" class="num-btn" onclick="pressKey('CLR')" aria-label="Löschen">⌫</button>
-                    <button class="num-btn" onclick="pressKey('0')">0</button>
-                    <button id="attack-btn" class="num-btn" onclick="checkAnswer()" aria-label="Angreifen">⚔️</button>
+                    <button class="num-btn" data-k="1">1</button><button class="num-btn" data-k="2">2</button><button class="num-btn" data-k="3">3</button><button class="num-btn" data-k="4">4</button><button class="num-btn" data-k="5">5</button><button class="num-btn" data-k="6">6</button><button class="num-btn" data-k="7">7</button><button class="num-btn" data-k="8">8</button><button class="num-btn" data-k="9">9</button>
+                    <button id="del-btn" class="num-btn" data-k="CLR" aria-label="Löschen">⌫</button>
+                    <button class="num-btn" data-k="0">0</button>
+                    <button id="attack-btn" class="num-btn" data-k="GO" aria-label="Angreifen">⚔️</button>
                 </div>
                 <div id="run-pad">
                     <button id="roll-btn" data-icon="roll"><div data-i18n="rollLabel">Rollen</div><span data-i18n="rollHint">Halten: ducken</span></button>
@@ -662,6 +663,8 @@ const ART = (() => {
       p['leg' + i] = [46, 44, 2, 2, () => ninjaLeg(i)];
       p['arm' + i] = [32, 46, 0, 0, () => ninjaArm(i)];
     });
+    // Taucherbrille: gleiche Flaeche wie der Kopf, sitzt damit in jeder Haltung genau auf dem Gesicht
+    p.goggles = [124, 118, 2, 16, () => `<path d="M38 60C28 62 20 63 12 62" fill="none" stroke="${INK}" stroke-width="13"/><path d="M38 60C28 62 20 63 12 62" fill="none" stroke="#ffc62e" stroke-width="5"/><rect x="37" y="41" width="71" height="37" rx="17" fill="#9fe6ff" fill-opacity=".2" stroke="${INK}" stroke-width="14"/><rect x="37" y="41" width="71" height="37" rx="17" fill="none" stroke="#ffc62e" stroke-width="6.5"/><path d="M47 60C48 53 51 50 56 49" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85"/>`];
     p.katana = [112, 28, 2, 6, katana];
     p.shuriken = [60, 60, 0, 0, shuriken];
     p.star = [48, 48, 0, 0, I.star]; p.coin = [48, 48, 0, 0, I.coin]; p.bomb = [48, 48, 0, 0, I.bomb]; p.heart = [48, 48, 0, 0, I.heart];
@@ -1323,6 +1326,7 @@ const Stage = (() => {
       this.b = { armB: im('arm0', .5, .1), legB: im('leg0', .38, .06), legF: im('leg0', .38, .06), body: im('body0', .5, .95), sword: im('katana', .14, .5), head: im('head0_fight', .49, .9), armF: im('arm0', .5, .1) };
       this.rib = this.add.graphics().setDepth(19);
       this.nin.add([this.b.armB, this.b.legB, this.b.legF, this.b.body, this.b.sword, this.b.armF, this.b.head]);
+      this.goggles = im('goggles', .49, .9).setVisible(false); this.nin.add(this.goggles);
       this.extra = this.add.graphics(); this.nin.addAt(this.extra, 0);
       this.bubble = this.add.graphics().setDepth(23).setVisible(false);
       this.bubble.fillStyle(0x7fdcff, .22).fillCircle(0, 0, 66).lineStyle(4, 0xc9f3ff, .95).strokeCircle(0, 0, 66).lineStyle(6, 0xffffff, .8).beginPath().arc(0, 0, 54, -2.6, -1.7).strokePath();
@@ -1355,7 +1359,7 @@ const Stage = (() => {
       b.legB.setPosition(-6, -24 + y).setRotation(q.lb); b.legF.setPosition(7, -24 + y).setRotation(q.lf);
       const c = Math.cos(q.lean), s = S(q.lean), at = (x, yy) => [x * c - yy * s, x * s + yy * c - 22 + y];
       b.body.setPosition(...at(0, 2)).setRotation(q.lean).setScale(.5 * .86, .5 * .82 * q.sy);
-      b.head.setPosition(...at(3, -33)).setRotation(q.lean * .55 + q.head).setScale(.5 * .82);
+      b.head.setPosition(...at(3, -33)).setRotation(q.lean * .55 + q.head).setScale(.5 * .82); this.goggles.setPosition(b.head.x, b.head.y).setRotation(b.head.rotation).setScale(.5 * .82);
       b.armB.setPosition(...at(-13, -33)).setRotation(q.ab).setScale(.5 * .86); const sh = at(13, -33);
       b.armF.setPosition(...sh).setRotation(q.af).setScale(.5 * .86);
       b.sword.setPosition(sh[0] - S(q.af) * 28, sh[1] + Math.cos(q.af) * 28).setRotation(q.sw).setScale(.5 * .92);
@@ -1483,10 +1487,9 @@ const Stage = (() => {
         sc.setWeather(name); sc.clouds.setVisible(sc.look[name].clouds);
       }
       if (sc.castFor !== name) { sc.castFor = name; sc.loadCast(name); }
-      const g = sc.extra; g.clear(); sc.nin[sc.mode === 'swim' ? 'bringToTop' : 'sendToBack'](g);
+      const g = sc.extra; g.clear(); sc.nin.sendToBack(g); sc.goggles.setVisible(sc.mode === 'swim');
       if (sc.mode === 'ufo') { g.fillStyle(0x1d1a38).fillEllipse(0, -22, 118, 38).fillStyle(0x9aa1b8).fillEllipse(0, -23, 110, 30).fillStyle(0xe8eef7).fillEllipse(0, -28, 96, 18); [-36, -12, 12, 36].forEach((x, i) => g.fillStyle([0xffc62e, 0x46bf62, 0xf2452f, 0x46b7e8][i]).fillCircle(x, -17, 4)); }
       if (sc.mode === 'fly') { g.fillStyle(0x1d1a38).fillEllipse(0, -20, 104, 34).fillCircle(-26, -26, 17).fillCircle(24, -27, 18).fillStyle(0xffffff).fillEllipse(0, -20, 96, 26).fillCircle(-26, -26, 13).fillCircle(24, -27, 14); }
-      if (sc.mode === 'swim') { g.lineStyle(7, 0x1d1a38).strokeRoundedRect(-16, -126, 48, 24, 11).lineStyle(3.5, 0xffc62e).strokeRoundedRect(-16, -126, 48, 24, 11); }
     }),
     skin: later(i => sc.setSkin(i)),
     menu: later(on => { sc.inMenu = on; sc.after = 'run'; if (!on) { sc.tweens.add({ targets: sc, nx: sc.homeX(), duration: 380, ease: 'Quad.out' }); return; } sc.nx = sc.homeX(); if (on) { sc.clearItems(); api._clearFoe(); sc.targetSpeed = 150; sc.jy = 0; sc.vy = 0; sc.hover = false; sc.flip = 0; sc.duckHeld = false; sc.state('run', 'happy'); sc.dusk.setAlpha(0); sc.bubble.setVisible(false); sc.paused = false; sc.dash = 0; } }),
@@ -1840,7 +1843,7 @@ const Sound = (() => {
             halfQuestion: (n) => `Die Hälfte von ${n} = ?`, doubleQuestion: (n) => `Das Doppelte von ${n} = ?`,
             waveLabel: (w, wave) => `${w} - Welle ${wave}/10`,
             comboPhrases: ["Ich bin nicht zu stoppen!", "Zu einfach!", "Weiter so!", "Das war stark!", "Nächster bitte!"],
-            nextBtn: "Weiter ➡️", promotionStartBtn: "Los geht's! ⚔️", battleLabel: "⚔️ Kampf!", jumpLabel: "Springen", jumpHint: "2× tippen: Salto", rollLabel: "Rollen", rollHint: "Halten: ducken", rightWas: "Richtig ist:",
+            nextBtn: "Weiter ➡️", promotionStartBtn: "Los geht's! ⚔️", battleLabel: "⚔️ Kampf!", jumpLabel: "Springen", jumpHint: "2× tippen: Salto", rollLabel: "Rollen", rollHint: "Halten: ducken", rightWas: "Richtig ist:", notQuite: n => `Leider falsch: ${n}.`, pauseHint: "Pause geht beim Laufen!",
             storyBtn: "📖 Story", guardianStartBtn: "Als Wächter weiterspielen! 🛡️",
             finalPrepTitle: "Letzte Vorbereitung ⚔️", finalPrepBtn: "Weiter ➡️",
             finalPrepText: "Fürst Null wartet. Rüste dich jetzt aus - danach gibt es kein Zurück!",
@@ -1907,7 +1910,7 @@ const Sound = (() => {
             halfQuestion: (n) => `Half of ${n} = ?`, doubleQuestion: (n) => `Double of ${n} = ?`,
             waveLabel: (w, wave) => `${w} - Wave ${wave}/10`,
             comboPhrases: ["I can't be stopped!", "Too easy!", "Keep it up!", "That was strong!", "Next one, please!"],
-            nextBtn: "Next ➡️", promotionStartBtn: "Let's go! ⚔️", battleLabel: "⚔️ Battle!", jumpLabel: "Jump", jumpHint: "Tap twice: flip", rollLabel: "Roll", rollHint: "Hold: duck", rightWas: "The answer is:",
+            nextBtn: "Next ➡️", promotionStartBtn: "Let's go! ⚔️", battleLabel: "⚔️ Battle!", jumpLabel: "Jump", jumpHint: "Tap twice: flip", rollLabel: "Roll", rollHint: "Hold: duck", rightWas: "The answer is:", notQuite: n => `Not quite: ${n}.`, pauseHint: "Pause while running!",
             storyBtn: "📖 Story", guardianStartBtn: "Continue as Guardian! 🛡️",
             finalPrepTitle: "Final Preparation ⚔️", finalPrepBtn: "Continue ➡️",
             finalPrepText: "Lord Zero awaits. Gear up now - there is no going back!",
@@ -2063,6 +2066,7 @@ const Sound = (() => {
     let audioCtx, musicInterval, musicBeat = 0;
     let appInBackground = false; // true, solange die App im Hintergrund ist (Home-Button, App-Wechsel)
     let speechTimeout, ninjaSpeechTimeout;
+    let padOpenAt = 0;     // bis dahin nimmt das Zahlenfeld nach der Laufphase nichts an
     let walkPhase = false; // true = Laufphase zwischen zwei Gegnern (nur hier ist Pausieren möglich)
     // Merkt sich die zuletzt gezeigten Objekte/Gegner, damit nie zweimal dasselbe hintereinander erscheint
     let lastSceneryObject = "", lastSceneryFarObject = "", lastEnemyEmoji = "";
@@ -2426,24 +2430,46 @@ const Sound = (() => {
 
     // maxMs (optional) begrenzt die Anzeigedauer, z. B. damit der Spott nach einem Treffer
     // sicher verschwunden ist, bevor der nächste Gegner erscheint (Tester-Punkt 1)
-    function showMonsterSpeech(text, maxMs) {
-        const bubble = document.getElementById('monster-speech');
-        clearTimeout(speechTimeout);
-        bubble.innerText = text; 
-        bubble.style.display = 'block';
-        const dur = maxMs ? Math.min(speechDuration(text), maxMs) : speechDuration(text);
+    function showMonsterSpeech(text, maxMs) { clearTimeout(speechTimeout); speechTimeout = say('monster-speech', text, maxMs); }
+
+    function showNinjaSpeech(text, maxMs) { clearTimeout(ninjaSpeechTimeout); ninjaSpeechTimeout = say('ninja-speech', text, maxMs); }
+
+    function say(id, text, maxMs) {
+        const bubble = document.getElementById(id), dur = maxMs ? Math.min(speechDuration(text), maxMs) : speechDuration(text);
+        bubble.innerText = text; bubble.style.display = 'block'; placeSpeech();
         speechHideAt = Math.max(speechHideAt, Date.now() + dur);
-        speechTimeout = setTimeout(() => bubble.style.display = 'none', dur);
+        return setTimeout(() => { bubble.style.display = 'none'; placeSpeech(); }, dur);
     }
 
-    function showNinjaSpeech(text, maxMs) {
-        const bubble = document.getElementById('ninja-speech');
-        clearTimeout(ninjaSpeechTimeout);
-        bubble.innerText = text;
-        bubble.style.display = 'block';
-        const dur = maxMs ? Math.min(speechDuration(text), maxMs) : speechDuration(text);
-        speechHideAt = Math.max(speechHideAt, Date.now() + dur);
-        ninjaSpeechTimeout = setTimeout(() => bubble.style.display = 'none', dur);
+    // Sprechblasen bleiben immer unter dem gelben Fortschrittsbalken - vorher verdeckte er
+    // bei langen Texten und kleinen Bildschirmen eine Zeile
+    function placeSpeech() {
+        const scene = document.getElementById('scenery'), bar = document.getElementById('wave-progress-container');
+        const on = ['monster-speech', 'ninja-speech'].map(i => document.getElementById(i)).filter(b => b.style.display === 'block');
+        document.getElementById('world-indicator').style.visibility = on.length ? 'hidden' : '';
+        const min = bar.getBoundingClientRect().bottom - scene.getBoundingClientRect().top + 13;
+        on.forEach(b => {
+            b.style.top = b.style.bottom = ''; b.style.maxWidth = on.length > 1 ? '47%' : '58%';
+            if (b.offsetTop < min) { b.style.top = min + 'px'; b.style.bottom = 'auto'; }
+        });
+    }
+
+    // Zurueck-Taste: schliesst das oberste Fenster bzw. geht einen Bildschirm zurueck.
+    // Im Hauptmenue passiert nichts - die App bleibt offen.
+    function goBack() {
+        const el = i => document.getElementById(i), shown = i => el(i).getClientRects().length > 0, tap = i => { if (!el(i).disabled) el(i).click(); };
+        if (shown('parent-gate-overlay')) closeParentGate();
+        else if (shown('about-overlay')) el('about-overlay').style.display = 'none';
+        else if (shown('reward-overlay')) closeRewardOverlay();
+        else if (shown('wheel-overlay')) tap('wheel-close-btn');
+        else if (shown('promotion-overlay')) {
+            if (cutsceneStep > 0) { cutsceneStep--; renderCutsceneSlide(); } else if (shown('start-screen')) el('promotion-overlay').style.display = 'none';
+        }
+        else if (shown('next-level-overlay') || shown('final-prep-overlay')) return;
+        else if (shown('shop-screen')) closeShop();
+        else if (shown('highscore-screen')) showScreen('start-screen');
+        else if (shown('game-over-screen')) { if (!shown('highscore-input-zone')) showScreen('start-screen'); }
+        else if (shown('game-screen')) { if (isPaused || walkPhase) togglePause(); else if (!isWaiting) showNinjaSpeech(T[currentLang].pauseHint, 1600); }
     }
 
     // Blendet beide Sprechblasen sofort aus - Sicherheitsnetz beim Erscheinen eines neuen
@@ -2453,6 +2479,7 @@ const Sound = (() => {
         clearTimeout(ninjaSpeechTimeout);
         document.getElementById('monster-speech').style.display = 'none';
         document.getElementById('ninja-speech').style.display = 'none';
+        placeSpeech();
         speechHideAt = 0;
     }
 
@@ -2993,6 +3020,11 @@ const Sound = (() => {
     }
 
     function spawnEnemy() {
+        // Wer gerade noch springt oder rollt, tippt sonst versehentlich eine Ziffer in die neue Aufgabe
+        if (document.getElementById('game-screen').classList.contains('running')) {
+            padOpenAt = performance.now() + 450; const pad = document.querySelector('.numpad-container');
+            pad.classList.add('opening'); setTimeout(() => pad.classList.remove('opening'), 450);
+        }
         stopWalking();
         hideSpeechBubbles(); // Kein alter Text mehr sichtbar, wenn der neue Gegner erscheint
         
@@ -3437,7 +3469,8 @@ const Sound = (() => {
             }
             
             if (timeLeft <= 0) { 
-                triggerHit(true); 
+                // Steht die richtige Zahl schon im Feld, zaehlt sie auch ohne Druck auf die Schwerter
+                if (parseInt(currentInputStr) === currentAnswer) checkAnswer(); else triggerHit(true); 
             } 
         }, 100); 
     }
@@ -3845,7 +3878,7 @@ const Sound = (() => {
             document.getElementById('lives-display').classList.add('lives-hit'); 
             setTimeout(() => document.getElementById('lives-display').classList.remove('lives-hit'), 1200);
             
-            const feedbackText = isTimeOut ? T[currentLang].timeUp : T[currentLang].wrongAnswer;
+            const feedbackText = isTimeOut ? T[currentLang].timeUp : T[currentLang].notQuite(parseInt(currentInputStr));
             setQuestion(solvedHtml(feedbackText + ' ' + T[currentLang].rightWas, true)); 
             playRetroSound('hit');
             
@@ -3990,20 +4023,23 @@ const Sound = (() => {
     const pretty = t => esc(t).replace(/ - /g, ' − ');
     function solvedHtml(label, wrong) {
         const cls = wrong ? 'bad' : 'good', q = currentQuestionText.replace('👑 ', ''), hole = q.includes('▢') ? '▢' : '?';
-        return (label ? `<small class="${cls}">${esc(label)}</small>` : '') + pretty(q).replace(hole, `<b class="${cls}">${currentAnswer}</b>`);
+        return (label ? `<small class="${cls}">${esc(label)}</small>` : '') + pretty(q).replace(hole, `<b class="${cls}">${currentAnswer}</b>`).replace(/([=≈] <b.*<\/b>)$/, '<span class="nb">$1</span>');
     }
+    // Schriftgroesse so waehlen, dass die Aufgabe ganz auf die Rolle passt (Breite und Hoehe):
+    // moeglichst einzeilig, sehr lange Aufgaben zweizeilig
     function fitQuestion() {
-        const q = document.getElementById('question'), room = document.getElementById('scroll').clientWidth - 24;
-        q.style.fontSize = ''; q.style.whiteSpace = ''; const need = q.scrollWidth; if (need <= room) return;
-        const px = parseFloat(getComputedStyle(q).fontSize) * room / need;
-        if (px >= 21) q.style.fontSize = px + 'px'; else { q.style.fontSize = '22px'; q.style.whiteSpace = 'normal'; }   // sehr lange Aufgaben zweizeilig
+        const q = document.getElementById('question'), sc = document.getElementById('scroll'), room = sc.clientWidth - 28, high = sc.clientHeight - 6; if (room < 60) return;
+        const fits = (px, ws) => { q.style.fontSize = px + 'px'; q.style.whiteSpace = ws; return q.scrollWidth <= room && q.offsetHeight <= high; };
+        for (let px = 32; px >= 22; px--) if (fits(px, 'nowrap')) return;
+        for (let px = 27; px >= 13; px--) if (fits(px, 'normal')) return;
     }
     function setQuestion(html) { document.getElementById('question').innerHTML = html; fitQuestion(); }
     function dressQuestion() {
         const q = document.getElementById('question'); if (q.querySelector('.slot,small,b')) return;
         const t = q.textContent; if (!/[?▢]\s*[a-z]*$|▢/.test(t.trim()) || t === T[currentLang].readyLabel) { fitQuestion(); return; }
         const hole = t.includes('▢') ? '▢' : '?', i = t.lastIndexOf(hole);
-        q.innerHTML = pretty(t.slice(0, i)) + '<span class="slot"></span>' + pretty(t.slice(i + 1)); syncSlot(); fitQuestion();
+        const L = t.slice(0, i), cutAt = /[=≈] $/.test(L) ? i - 2 : i;      // "= Feld" bleibt zusammen
+        q.innerHTML = pretty(t.slice(0, cutAt)) + '<span class="nb">' + t.slice(cutAt, i) + '<span class="slot"></span>' + (cutAt < i ? pretty(t.slice(i + 1)) + '</span>' : '</span>' + pretty(t.slice(i + 1))); syncSlot(); fitQuestion();
     }
     function syncSlot() {
         const a = document.getElementById('touch-display-area'), s = document.querySelector('#question .slot'); if (!s) return;
@@ -4058,6 +4094,20 @@ const Sound = (() => {
         const rollEnd = () => Stage.roll(false);
         document.getElementById('jump-btn').addEventListener('pointerdown', jump);
         const rb = document.getElementById('roll-btn'); rb.addEventListener('pointerdown', roll); ['pointerup', 'pointercancel', 'pointerleave'].forEach(e => rb.addEventListener(e, rollEnd));
+        // Zahlenfeld: reagiert schon beim Aufsetzen des Fingers. "click" verschluckte bei schnellem
+        // Tippen mit zwei Daumen Ziffern - und ein Tipper auf "Springen" landete nach dem Wechsel
+        // als Ziffer im Feld der naechsten Aufgabe.
+        let lastTouch = -9999; ['pointerdown', 'pointerup'].forEach(e => document.addEventListener(e, () => { lastTouch = performance.now(); }, true));
+        const hitKey = k => { if (k === 'GO') checkAnswer(); else pressKey(k); };
+        document.querySelectorAll('.num-btn').forEach(b => {
+            b.addEventListener('pointerdown', ev => { if (ev.button > 0 || b.disabled || performance.now() < padOpenAt) return; hitKey(b.dataset.k); });
+            b.addEventListener('click', () => { if (performance.now() - lastTouch > 700) hitKey(b.dataset.k); });   // Vorlesehilfe, Tastatur
+        });
+        // Zurueck-Taste (Android): fuehrt im Spiel einen Schritt zurueck und beendet nie die App
+        const cap = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+        if (cap && cap.addListener) cap.addListener('backButton', goBack);
+        else if (window.matchMedia && matchMedia('(display-mode: standalone)').matches) { history.pushState(1, ''); window.addEventListener('popstate', () => { history.pushState(1, ''); goBack(); }); }
+        window.addEventListener('resize', fitQuestion); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitQuestion);
         // Direkt im Bild: tippen = springen, nach unten wischen = rollen
         let sy = null; const scn = document.getElementById('scenery');
         scn.addEventListener('pointerdown', ev => { if (!busy(ev)) sy = ev.clientY; });

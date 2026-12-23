@@ -5,6 +5,7 @@
   "description": "MathWarrior - Mathe-Lernspiel fuer die Grundschule",
   "dependencies": {
     "@capacitor/android": "~8.4.1",
+    "@capacitor/app": "~8.1.3",
     "@capacitor/core": "~8.4.1",
     "@capacitor/ios": "~8.4.1"
   },
