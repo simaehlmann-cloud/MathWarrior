@@ -172,7 +172,21 @@ input { font: 800 20px 'Grandstander', sans-serif; user-select: text; -webkit-us
 @media (max-width: 345px) { .tiles button { font-size: 11.5px; } #ui-bar > div:not(:last-child) { padding: 0 8px; } }
 #lives-display:empty { display: none !important; }
 #about-overlay p[style*="ff4757"] { color: #ffb0a3 !important; }
-    </style>
+    
+/* Guertel und Hinweise */
+.belt-chip { display: flex; align-items: center; gap: 9px; width: 100%; max-width: 420px; margin: 0 0 8px; padding: 4px 13px 4px 9px; min-height: 40px; box-sizing: border-box; border: 0; border-radius: 14px; background: rgba(29,26,56,.62); color: #fff3dc; font: 800 14px 'Grandstander', sans-serif; text-align: left; box-shadow: none; cursor: pointer; }
+.belt-chip svg { width: 40px; height: 30px; flex: none; padding: 1px 3px; box-sizing: border-box; border-radius: 9px; background: #7f8be0; } .belt-chip .t { flex: none; white-space: nowrap; }
+.belt-chip .bar { flex: 1; min-width: 30px; height: 11px; border-radius: 6px; background: #1d1a38; overflow: hidden; } .belt-chip .bar i { display: block; height: 100%; border-radius: 6px; background: #ffc62e; }
+.belt-chip .n { flex: none; font-size: 13px; color: #ffd45c; white-space: nowrap; }
+.belt-row { display: flex; justify-content: space-between; gap: 4px; width: 100%; max-width: 420px; flex: none; }
+.belt-row div { flex: 1; min-width: 0; padding: 7px 1px 5px; border-radius: 12px; background: #7f8be0; color: #1d1a38; font: 800 11px 'Grandstander', sans-serif; text-align: center; } .belt-row svg { display: block; width: 86%; margin: 0 auto 2px; }
+.belt-row .no { background: #454fa6; color: #dcd9ff; } .belt-row .no svg { opacity: .55; } .belt-row .now { background: linear-gradient(#fffaf0, #f9e5bd); color: #1d1a38; box-shadow: 0 0 0 3px #ffc62e; }
+.belt-next { margin: 9px 0 16px; color: #fff3dc; font: 800 15px 'Grandstander', sans-serif; text-align: center; flex: none; }
+#toast { position: absolute; left: 50%; top: 0; transform: translate(-50%, calc(-100% - 5px)); z-index: 6; display: none; align-items: center; gap: 8px; padding: 3px 15px 2px 11px; min-height: 30px; box-sizing: border-box; border-radius: 18px; background: #ffc62e; color: #1d1a38; font: 16px 'Mochiy', sans-serif; white-space: nowrap; box-shadow: 0 0 0 3.5px #1d1a38; pointer-events: none; } #toast.on { display: flex; animation: toastIn .28s ease-out; } #toast svg, #toast .ico { width: 34px; height: 25px; flex: none; }
+@media (max-width: 350px) { .belt-row { gap: 3px; } .belt-row div { font-size: 10px; letter-spacing: -.2px; } .belt-next { font-size: 14px; } }
+@keyframes toastIn { from { opacity: 0; margin-top: 12px; } }
+@media (max-height: 640px) { .belt-chip { min-height: 32px; margin-bottom: 5px; padding-top: 1px; padding-bottom: 1px; } .belt-chip svg { height: 25px; width: 34px; } }
+</style>
 </head>
 <body>
 
@@ -194,6 +208,7 @@ input { font: 800 20px 'Grandstander', sans-serif; user-select: text; -webkit-us
             <g id="logo-star" transform="translate(268 2) rotate(14) scale(1.25)"></g>
         </svg>
         <div class="panel">
+            <button id="belt-chip" class="belt-chip" onclick="showScreen('highscore-screen')"></button>
             <select id="grade-select" aria-hidden="true" tabindex="-1"><option value="1-2">Klasse 1 / 2</option><option value="3-4">Klasse 3 / 4</option></select>
             <div class="seg"><button data-v="1-2" aria-pressed="true" onclick="pickGrade('1-2')" data-i18n="grade12">Klasse 1 / 2</button><button data-v="3-4" aria-pressed="false" onclick="pickGrade('3-4')" data-i18n="grade34">Klasse 3 / 4</button></div>
             <button class="big" onclick="startGame()" data-i18n="newGame">Neues Spiel</button>
@@ -215,7 +230,10 @@ input { font: 800 20px 'Grandstander', sans-serif; user-select: text; -webkit-us
                 <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Löse die Mathe-Aufgaben so schnell wie möglich, um anzugreifen. Ist der Timer abgelaufen oder deine Antwort falsch, schlägt das Monster zu!</p>
                 
                 <h3 style="color:#ffd32a; margin-bottom:5px;">⭐ Laufen, springen, rollen</h3>
-                <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Zwischen den Kämpfen läuft dein Ninja weiter. <strong style="color:white;">Springen</strong> hilft über Hindernisse, zweimal tippen macht einen Salto. <strong style="color:white;">Rollen</strong> bringt dich unter hängenden Hindernissen durch, gedrückt halten heißt ducken. In der Luft wird daraus eine Flugrolle. Jeder Stern gibt 1 Punkt. Läufst du ohne Anstoßen durch, bekommst du 5 Punkte extra. Anstoßen kostet kein Leben, aber die Sterne am Hindernis purzeln weg. Zweimal pro Welt gibt es einen <strong style="color:white;">Abenteuerlauf</strong>: Spring auf Plattformen, dort findest du Münzen und eine Truhe. Fällst du in eine Schlucht, wirst du wieder herausgeschleudert.</p>
+                <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Zwischen den Kämpfen läuft dein Ninja weiter. <strong style="color:white;">Springen</strong> hilft über Hindernisse, zweimal tippen macht einen Salto. <strong style="color:white;">Rollen</strong> bringt dich unter hängenden Hindernissen durch, gedrückt halten heißt ducken. In der Luft wird daraus eine Flugrolle. Jeder Stern gibt 1 Punkt für deinen Highscore. Läufst du ohne Anstoßen durch, bekommst du 5 Punkte extra. Anstoßen kostet kein Leben, aber die Sterne am Hindernis purzeln weg. Zweimal pro Welt gibt es einen <strong style="color:white;">Abenteuerlauf</strong>: Spring auf Plattformen, dort findest du Münzen und eine Truhe. Fällst du in eine Schlucht, wirst du wieder herausgeschleudert.</p>
+
+                <h3 style="color:#ffd32a; margin-bottom:5px;">⭐ Sterne, Gürtel und Münzen</h3>
+                <p style="font-size: 14px; line-height: 1.4; margin-top:0;"><strong style="color:white;">Sterne</strong> sind deine Punkte, damit kommst du in die Highscore-Liste. Alle Sterne werden außerdem dauerhaft gesammelt und bringen dir <strong style="color:white;">Ninja-Gürtel</strong> von Weiß bis Schwarz. Deine Gürtel behältst du auch bei einem neuen Spiel. <strong style="color:white;">Münzen</strong> sind zum Einkaufen im Shop da.</p>
                 
                 <h3 style="color:#ffd32a; margin-bottom:5px;">🛒 Der Shop & Items</h3>
                 <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Sammle Münzen durch richtige Antworten und besiegte Bosse. Im Shop kannst du neue Ninja-Outfits freischalten oder mächtige Items kaufen:</p>
@@ -251,7 +269,10 @@ input { font: 800 20px 'Grandstander', sans-serif; user-select: text; -webkit-us
                 <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Solve the math problems as fast as you can to attack. If the timer runs out or your answer is wrong, the monster strikes!</p>
                 
                 <h3 style="color:#ffd32a; margin-bottom:5px;">⭐ Run, jump, roll</h3>
-                <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Between fights your ninja keeps running. <strong style="color:white;">Jump</strong> over obstacles and tap twice for a flip. <strong style="color:white;">Roll</strong> under hanging obstacles, or hold to duck. In mid-air it becomes a flying roll. Each star gives 1 point. Get through without bumping into anything and you earn 5 extra points. Bumping never costs a life, but the stars at that obstacle tumble away. Twice per world there is an <strong style="color:white;">adventure run</strong>: jump onto platforms to find coins and a chest. If you fall into a gap, you are tossed right back out.</p>
+                <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Between fights your ninja keeps running. <strong style="color:white;">Jump</strong> over obstacles and tap twice for a flip. <strong style="color:white;">Roll</strong> under hanging obstacles, or hold to duck. In mid-air it becomes a flying roll. Each star gives 1 point for your high score. Get through without bumping into anything and you earn 5 extra points. Bumping never costs a life, but the stars at that obstacle tumble away. Twice per world there is an <strong style="color:white;">adventure run</strong>: jump onto platforms to find coins and a chest. If you fall into a gap, you are tossed right back out.</p>
+
+                <h3 style="color:#ffd32a; margin-bottom:5px;">⭐ Stars, belts and coins</h3>
+                <p style="font-size: 14px; line-height: 1.4; margin-top:0;"><strong style="color:white;">Stars</strong> are your points and get you onto the high score list. All your stars are also collected for good and earn you <strong style="color:white;">ninja belts</strong> from white to black. You keep your belts even when you start a new game. <strong style="color:white;">Coins</strong> are for shopping.</p>
                 
                 <h3 style="color:#ffd32a; margin-bottom:5px;">🛒 Shop & Items</h3>
                 <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Collect coins by giving correct answers and defeating bosses. You can unlock new ninja outfits or buy powerful items in the shop:</p>
@@ -315,7 +336,7 @@ input { font: 800 20px 'Grandstander', sans-serif; user-select: text; -webkit-us
             <div id="scroll"><div id="question" data-i18n="readyLabel">Bereit?</div></div>
             <div id="fuse" data-icon="bomb"><div id="timer-container"><div id="timer-bar"></div></div></div>
             <div id="touch-display-area"></div>
-            <div class="pad-wrap">
+            <div class="pad-wrap"><div id="toast" role="status"></div>
                 <div class="numpad-container">
                     <button class="num-btn" data-k="1">1</button><button class="num-btn" data-k="2">2</button><button class="num-btn" data-k="3">3</button><button class="num-btn" data-k="4">4</button><button class="num-btn" data-k="5">5</button><button class="num-btn" data-k="6">6</button><button class="num-btn" data-k="7">7</button><button class="num-btn" data-k="8">8</button><button class="num-btn" data-k="9">9</button>
                     <button id="del-btn" class="num-btn" data-k="CLR" aria-label="Löschen">⌫</button>
@@ -406,6 +427,9 @@ input { font: 800 20px 'Grandstander', sans-serif; user-select: text; -webkit-us
     </div>
 
     <div id="highscore-screen" class="screen">
+        <h1 data-i18n="beltTitle">Deine Gürtel</h1>
+        <div id="belt-row" class="belt-row"></div>
+        <p id="belt-next" class="belt-next"></p>
         <h1 data-i18n="highscoreTitle">Top 10 Highscore</h1>
         <ol id="highscore-list"></ol>
         <button class="btn-grey" onclick="showScreen('start-screen')" data-i18n="backBtn">Zurück</button>
@@ -461,6 +485,10 @@ const ART = (() => {
     { suit: '#f79a2b', dark: '#c8661b', light: '#ffc66b', band: '#2b2350', bandD: '#1d1a38', belt: '#fff3dc' },   // Tiger
     { suit: '#f4f1fa', dark: '#b9b1d6', light: '#ffffff', band: '#ff6f9f', bandD: '#cf4279', belt: '#ff6f9f' }    // Neko
   ];
+  // Guertelstufen: Farbe, Schatten. ART.rank ist die Stufe, die der Ninja gerade traegt.
+  const BELTS = [['#ffffff', '#c9c4de'], ['#ffd93b', '#e0a51c'], ['#ff8a2e', '#cf5f12'], ['#3fbf62', '#24863f'], ['#3d9be8', '#2269b0'], ['#9a5f34', '#6b3f20'], ['#3a3558', '#1d1a38']];
+  let rank = 0;
+  const beltIcon = i => { const [c, d] = BELTS[i]; return form('M31 24L16 44L26 47L36 28Z', c, fill('M24 24L16 48L30 50Z', d, .7)) + form('M41 24L56 44L46 47L36 28Z', c, fill('M44 26L58 48L50 50Z', d, .7)) + form('M4 12C22 19 50 19 68 12V24C50 31 22 31 4 24Z', c, fill('M0 22C22 29 50 29 72 22V34H0Z', d)) + form('M27 11H45V30H27Z', c, fill('M27 24H45V31H27Z', d)); };
   const HOOD = 'M12 58C10 26 34 8 62 8C94 8 110 30 109 58C108 84 90 97 60 97C30 97 13 84 12 58Z';
 
   function ninjaHead(skin = 0, mood = 'fight') {
@@ -494,7 +522,7 @@ const ART = (() => {
   }
   const ninjaBody = (skin = 0) => { const c = SKINS[skin]; return form('M12 8C20 2 40 2 48 8C56 20 56 38 50 50C40 57 20 57 10 50C4 38 4 20 12 8Z', c.suit,
       fill('M0 34C18 44 42 44 60 30V60H0Z', c.dark) + fill('M22 0L34 22L46 0Z', '#fff3dc') + line('M20 2L34 24L48 2', 5, c.dark)) +
-      form('M6 35C20 41 40 41 54 35L54 45C40 51 20 51 6 45Z', c.belt) + form('M27 36H37V50H27Z', '#ffd45c'); };
+      form('M6 35C20 41 40 41 54 35L54 45C40 51 20 51 6 45Z', BELTS[rank][0], fill('M6 43C20 49 40 49 54 43V54H6Z', BELTS[rank][1])) + form('M27 36H37V50H27Z', '#ffd45c'); };
   const ninjaLeg = (skin = 0) => { const c = SKINS[skin]; return form('M8 4C14 0 24 0 28 6L27 26C34 27 40 32 39 38H9C7 28 6 14 8 4Z', c.suit, fill('M0 18H44V30H0Z', c.dark) + fill('M0 27H44V40H0Z', '#fff3dc')) + line('M10 27H27', 3.5); };
   const ninjaArm = (skin = 0) => { const c = SKINS[skin]; return form('M6 8C8 0 22 0 24 8L25 28H6Z', c.suit, fill('M4 16H28V24H4Z', c.dark) + fill('M4 23H28V30H4Z', '#fff3dc')) + form('M6 28C6 24 25 24 25 28C28 38 22 42 15 42C8 42 3 38 6 28Z', '#ffd9ad'); };
   const katana = () => form('M34 7C60 5 86 3 104 -2C100 8 82 14 34 14Z', '#eaf4ff', fill('M34 11C66 11 92 7 104 -2V20H34Z', '#a9c3de'), 3.5) + form('M28 1H35V20H28Z', '#ffd45c', '', 3.5) + form('M4 6H28V15H4Z', '#2b2350', line('M9 5L14 16M16 5L21 16M23 5L28 16', 2.5, '#fff3dc'), 3.5);
@@ -659,7 +687,7 @@ const ART = (() => {
     const p = {};
     SKINS.forEach((_, i) => {
       ['fight', 'happy', 'hurt'].forEach(m => p[`head${i}_${m}`] = [124, 118, 2, 16, () => ninjaHead(i, m)]);
-      p['body' + i] = [64, 60, 2, 0, () => ninjaBody(i)];
+      BELTS.forEach((_, b) => { p['body' + i + 'b' + b] = [64, 60, 2, 0, () => { const old = rank; rank = b; const m = ninjaBody(i); rank = old; return m; }]; });
       p['leg' + i] = [46, 44, 2, 2, () => ninjaLeg(i)];
       p['arm' + i] = [32, 46, 0, 0, () => ninjaArm(i)];
     });
@@ -676,7 +704,7 @@ const ART = (() => {
   };
   const partSVG = (p, d) => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.ceil(p[0] * d)}" height="${Math.ceil(p[1] * d)}" viewBox="${-p[2]} ${-p[3]} ${p[0]} ${p[1]}">${p[4]()}</svg>`;
 
-  return { INK, SKINS, FOES, wrap, form, fill, line, oval, eye, leg, ninja, ninjaHead, lordZero, princess, icon, skinIcon, parts, partSVG, icons: I };
+  return { get rank() { return rank; }, set rank(v) { rank = v; }, beltIcon, INK, SKINS, FOES, wrap, form, fill, line, oval, eye, leg, ninja, ninjaHead, lordZero, princess, icon, skinIcon, parts, partSVG, icons: I };
 })();
 </script>
 <!-- Gegner, Bosse, Hindernisse -->
@@ -1569,7 +1597,7 @@ const Stage = (() => {
       this.skin = 0; this.nx = 84;
       this.nin = this.add.container(this.nx, GROUND).setDepth(20);
       this.ninShadow = this.add.image(this.nx, GROUND + 3, 'shadow').setScale(s).setDepth(11);
-      this.b = { armB: im('arm0', .5, .1), legB: im('leg0', .38, .06), legF: im('leg0', .38, .06), body: im('body0', .5, .95), sword: im('katana', .14, .5), head: im('head0_fight', .49, .9), armF: im('arm0', .5, .1) };
+      this.b = { armB: im('arm0', .5, .1), legB: im('leg0', .38, .06), legF: im('leg0', .38, .06), body: im('body0b0', .5, .95), sword: im('katana', .14, .5), head: im('head0_fight', .49, .9), armF: im('arm0', .5, .1) };
       this.rib = this.add.graphics().setDepth(19);
       this.nin.add([this.b.armB, this.b.legB, this.b.legF, this.b.body, this.b.sword, this.b.armF, this.b.head]);
       this.goggles = im('goggles', .49, .9).setVisible(false); this.nin.add(this.goggles);
@@ -1579,7 +1607,7 @@ const Stage = (() => {
       this.pts = Array.from({ length: 8 }, (_, i) => ({ x: this.nx - i * 7, y: GROUND - 80, px: this.nx - i * 7, py: GROUND - 80 }));
       this.st = 'idle'; this.stT = 0; this.rot = 0; this.tuck = 0; this.flip = 0; this.saltos = 0; this.vy = 0; this.jy = 0; this.floor = 0; this.on = null; this.fall = null; this.mode = 'ground'; this.nin.setScale(.98);
     }
-    setSkin(i) { this.skin = i; this.b.armB.setTexture('arm' + i); this.b.armF.setTexture('arm' + i); this.b.legB.setTexture('leg' + i); this.b.legF.setTexture('leg' + i); this.b.body.setTexture('body' + i); this.mood(this.moodNow || 'fight'); }
+    setSkin(i) { this.skin = i; this.b.armB.setTexture('arm' + i); this.b.armF.setTexture('arm' + i); this.b.legB.setTexture('leg' + i); this.b.legF.setTexture('leg' + i); this.b.body.setTexture('body' + i + 'b' + ART.rank); this.mood(this.moodNow || 'fight'); }
     mood(m) { this.moodNow = m; this.b.head.setTexture(`head${this.skin}_${m}`); }
     state(s, m) { this.st = s; this.stT = 0; if (m) this.mood(m); }
 
@@ -1888,6 +1916,8 @@ const Stage = (() => {
       if (sc.mode === 'fly') { g.fillStyle(0x1d1a38).fillEllipse(0, -20, 104, 34).fillCircle(-26, -26, 17).fillCircle(24, -27, 18).fillStyle(0xffffff).fillEllipse(0, -20, 96, 26).fillCircle(-26, -26, 13).fillCircle(24, -27, 14); }
     }),
     skin: later(i => sc.setSkin(i)),
+    // neuer Guertel: Farbe wechseln, kleiner Funkenregen
+    belt: later(show => { sc.setSkin(sc.skin); if (show) { sc.pStar.explode(18, sc.bodyX, GROUND + sc.jy - 34); } }),
     menu: later(on => { sc.inMenu = on; sc.after = 'run'; if (!on) { sc.tweens.add({ targets: sc, nx: sc.homeX(), duration: 380, ease: 'Quad.out' }); return; } sc.nx = sc.homeX(); if (on) { sc.clearItems(); api._clearFoe(); sc.targetSpeed = 150; sc.jy = 0; sc.vy = 0; sc.hover = false; sc.flip = 0; sc.duckHeld = false; sc.state('run', 'happy'); sc.dusk.setAlpha(0); sc.bubble.setVisible(false); sc.paused = false; sc.dash = 0; } }),
     _clearFoe() { if (sc.foe) { sc.tweens.killTweensOf(sc.foe); sc.foe.destroy(); sc.foe = null; sc.foeShadow.destroy(); } sc.portal.setScale(0); },
     enemy: later(async (glyph, o = {}) => {
@@ -2174,6 +2204,8 @@ const Sound = (() => {
     spring: () => { sweep(0, .26, 190, 980, .16, 'triangle'); d1('tom', 0, .6, 1.3); whoosh(.04, .22, 600, 2400, .16, 2); },
     fall: () => { sweep(0, .3, 520, 130, .13, 'triangle'); whoosh(.16, .3, 1500, 260, .4, 1.2); d1('low', .16, .5, 1.1); whoosh(.62, .28, 500, 2600, .34, 1.5); sweep(.62, .26, 220, 760, .12, 'triangle'); },
     chest: () => { d1('wood', 0, .8, .8); [1, 3, 5, 8, 10].forEach((d, i) => { n1('harp', inKey(d), .06 + i * .06, .75); n1('glock', inKey(d, 1), .1 + i * .06, .4, .6, .35); }); },
+    record: () => { [5, 5, 8].forEach((d, i) => { n1('brass', inKey(d, -1), [0, .13, .26][i], .7, i === 2 ? .6 : .1, .3); n1('glock', inKey(d, 1), [0, .13, .26][i], .45, .5, .3); }); },
+    belt: () => { dip(.35, 1.2); d1('low', 0, 1, .8, .4); [1, 3, 5, 8].forEach((d, i) => { n1('brass', inKey(d, -1), .1 + i * .13, .85, i === 3 ? 1 : .12, .4); n1('glock', inKey(d, 1), .1 + i * .13, .45, .6, .35); }); d1('cym', .49, .6, .9, .4); },
     clean: () => { [1, 3, 5, 8].forEach((d, i) => n1('glock', inKey(d, 1), i * .075, .5, .5, .25)); },
     star: () => { const t = ac.currentTime; starRun = t - starAt < 1.3 ? Math.min(starRun + 1, 9) : 0; starAt = t; const d = [1, 2, 3, 5, 6, 8, 9, 10, 12, 13][starRun]; n1('glock', inKey(d, 1), 0, .42, .4, .25); },
     worldclear: () => { dip(.12, 2.1); [[1, 0], [1, .14], [1, .28], [3, .42], [5, .7], [8, .98]].forEach(([d, t], i, a) => { n1('brass', inKey(d, -1) + (0), t, .95, i === a.length - 1 ? 1.1 : .15, .4); n1('glock', inKey(d, 0), t, .4); }); [3, 5].forEach(d => n1('brass', inKey(d, 0), .98, .6, 1.1, .4)); d1('cym', .98, 1, 1, .4); d1('low', .98, 1); },
@@ -2197,6 +2229,7 @@ const Sound = (() => {
     ========================================= */
     let appData = { 
         totalCoins: 0, 
+        totalStars: 0,   // alle je verdienten Sterne; bleiben auch bei einem neuen Spiel erhalten
         ownedSkins: [0], 
         equippedSkinIndex: 0, 
         inventory: { bomb: 1, shield: 0, hourglass: 0, heart: 0 }, 
@@ -2228,7 +2261,9 @@ const Sound = (() => {
             itemShieldName: "🛡️ Schild", itemHourglassName: "⏳ Sanduhr", itemHeartName: "❤️ Extraleben",
             priceBomb: "Preis: 🪙 5", priceShield: "Preis: 🪙 4", priceHourglass: "Preis: 🪙 3", priceHeart: "Preis: 🪙 100",
             top10Label: "Top 10 Platzierung!", namePlaceholder: "Dein Name", saveBtn: "Sichern", mainMenuBtn: "Hauptmenü",
-            highscoreTitle: "Top 10 Highscore", ownedLabel: "Im Besitz", equippedLabel: "Aktiv ✓", readyLabel: "Bereit?",
+            highscoreTitle: "Top 10 Highscore", beltTitle: "Deine Gürtel", newRecord: "Neuer Rekord!", beltMax: "Du hast den höchsten Gürtel!",
+            beltShort: ["Weiß", "Gelb", "Orange", "Grün", "Blau", "Braun", "Schwarz"], beltName: ["Weißer Gürtel", "Gelber Gürtel", "Oranger Gürtel", "Grüner Gürtel", "Blauer Gürtel", "Brauner Gürtel", "Schwarzer Gürtel"],
+            beltNext: (n, i) => `Noch ⭐ ${n} bis zum ${["weißen", "gelben", "orangen", "grünen", "blauen", "braunen", "schwarzen"][i]} Gürtel`, ownedLabel: "Im Besitz", equippedLabel: "Aktiv ✓", readyLabel: "Bereit?",
             criticalHit: "Kritischer Treffer! Weiter!", timeUp: "Zeit abgelaufen!", wrongAnswer: "Falsche Antwort!",
             shieldBroken: "🛡️ Schild kaputt!", inventoryLabel: "Besitz:",
             finalScoreTemplate: (s, c) => `Erreichte Punkte: ⭐ ${s}\n(Münzen in dieser Runde: 🪙 ${c})`,
@@ -2295,7 +2330,9 @@ const Sound = (() => {
             itemShieldName: "🛡️ Shield", itemHourglassName: "⏳ Hourglass", itemHeartName: "❤️ Extra Life",
             priceBomb: "Price: 🪙 5", priceShield: "Price: 🪙 4", priceHourglass: "Price: 🪙 3", priceHeart: "Price: 🪙 100",
             top10Label: "Top 10 Ranking!", namePlaceholder: "Your Name", saveBtn: "Save", mainMenuBtn: "Main Menu",
-            highscoreTitle: "Top 10 High Scores", ownedLabel: "Owned", equippedLabel: "Equipped", readyLabel: "Ready?",
+            highscoreTitle: "Top 10 High Scores", beltTitle: "Your belts", newRecord: "New record!", beltMax: "You have the highest belt!",
+            beltShort: ["White", "Yellow", "Orange", "Green", "Blue", "Brown", "Black"], beltName: ["White belt", "Yellow belt", "Orange belt", "Green belt", "Blue belt", "Brown belt", "Black belt"],
+            beltNext: (n, i) => `⭐ ${n} more for the ${["white", "yellow", "orange", "green", "blue", "brown", "black"][i]} belt`, ownedLabel: "Owned", equippedLabel: "Equipped", readyLabel: "Ready?",
             criticalHit: "Critical hit! Keep going!", timeUp: "Time's up!", wrongAnswer: "Wrong answer!",
             shieldBroken: "🛡️ Shield broken!", inventoryLabel: "Inventory:",
             finalScoreTemplate: (s, c) => `Points achieved: ⭐ ${s}\n(Coins this round: 🪙 ${c})`,
@@ -2374,6 +2411,7 @@ const Sound = (() => {
         document.getElementById('flag-en').classList.toggle('active-flag', lang === 'en');
         
         applyStaticTranslations();
+        showBelts();
         
         document.getElementById('info-content-de').style.display = lang === 'de' ? 'block' : 'none';
         document.getElementById('info-content-en').style.display = lang === 'en' ? 'block' : 'none';
@@ -2634,6 +2672,16 @@ const Sound = (() => {
             return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback;
         };
         appData.totalCoins = toNum(appData.totalCoins, 0);
+        // Wer schon vor den Gürteln gespielt hat, fängt nicht bei null an: Bestenliste und
+        // laufendes Spiel werden einmalig angerechnet (ohne den vorgegebenen Eintrag "Meister")
+        const firstTime = appData.totalStars === undefined;
+        if (firstTime) {
+            let sum = 0;
+            if (Array.isArray(appData.highscores)) appData.highscores.forEach(e => { if (e && !(e.name === 'Meister' && e.score === 30)) sum += toNum(e.score, 0); });
+            try { const cur = JSON.parse(localStorage.getItem('mathwarrior_current_save')); if (cur) sum += toNum(cur.score, 0); } catch(e) {}
+            appData.totalStars = sum;
+        }
+        appData.totalStars = toNum(appData.totalStars, 0);
         if (!appData.inventory || typeof appData.inventory !== 'object') appData.inventory = { bomb: 1, shield: 0, hourglass: 0, heart: 0 };
         if (!appData.wheelStash || typeof appData.wheelStash !== 'object') appData.wheelStash = { bomb: 0, shield: 0, hourglass: 0, heart: 0, coins: 0 };
         ['bomb','shield','hourglass','heart'].forEach(k => { appData.inventory[k] = toNum(appData.inventory[k], 0); });
@@ -2651,6 +2699,7 @@ const Sound = (() => {
             .sort((a, b) => b.score - a.score)
             .slice(0, 10);
         if (appData.language !== 'en') appData.language = 'de';
+        if (firstTime) saveAllData();   // Anrechnung sofort festhalten
     }
 
     function saveAllData() { 
@@ -2689,11 +2738,13 @@ const Sound = (() => {
     window.onload = function() { 
         fitGameToScreen();
         loadAllData(); 
+        ART.rank = beltOf(appData.totalStars);
         currentLang = appData.language || 'de';
         document.getElementById('flag-de').classList.toggle('active-flag', currentLang === 'de');
         document.getElementById('flag-en').classList.toggle('active-flag', currentLang === 'en');
         applyStaticTranslations();
         checkSavedGameButton(); 
+        showBelts();
         initLook();
     };
 
@@ -2779,6 +2830,7 @@ const Sound = (() => {
     // Audio pausieren, sobald die App/Seite in den Hintergrund geht (Tab-Wechsel, Home-Button, Sperrbildschirm).
     // Mehrere Events kombiniert, da sich WebViews (z.B. in der APK) bei visibilitychange nicht immer zuverlässig verhalten.
     function pauseAudioForBackground() {
+        if (typeof score === 'number') saveAllData();   // App wird weggewischt: Verdientes ist sicher
         appInBackground = true;
         if (audioCtx) { try { audioCtx.suspend(); } catch(e) {} }
     }
@@ -2820,9 +2872,9 @@ const Sound = (() => {
         document.getElementById('game-container').classList.toggle('in-menu', screenId === 'start-screen');
         if (screenId === 'start-screen') { Stage.pause(false); Stage.world(worldsConfig[0], 'ground'); Stage.skin(appData.equippedSkinIndex); Stage.menu(true); }
         
-        if(screenId === 'highscore-screen') displayHighscores();
+        if(screenId === 'highscore-screen') { displayHighscores(); showBelts(); }
         if(screenId === 'shop-screen') updateShopUI();
-        if(screenId === 'start-screen') checkSavedGameButton();
+        if(screenId === 'start-screen') { checkSavedGameButton(); showBelts(); }
     }
 
 
@@ -3138,6 +3190,7 @@ const Sound = (() => {
         // Hintergrund weiter, während der Spieler im Shop war, und es ging ein Leben verloren.
         if (pendingAdvance) { clearTimeout(pendingAdvance); pendingAdvance = null; }
         advance = null; advanceLeft = 0;
+        toastList = []; clearTimeout(toastTimer); toastTimer = null; document.getElementById('toast').classList.remove('on');
         walkPhase = false;
         document.getElementById('pause-btn').style.visibility = 'visible';
         isPaused = false; 
@@ -3290,6 +3343,8 @@ const Sound = (() => {
     }
 
     function saveGameProgress() { 
+        // Münzen und Gesamtsterne gehören dazu - sonst fehlten sie nach "Hauptmenü" mitten im Lauf
+        saveAllData();
         // FIX: Ein aktives Schild und die Kombo-Serie gehören zum Spielstand. Vorher gingen
         // beide verloren, sobald man über das Pausemenü ins Hauptmenü ging und danach
         // weiterspielte - das gekaufte Schild war schlicht weg.
@@ -3416,6 +3471,43 @@ const Sound = (() => {
         const worldObj = worldsConfig[(currentWorld - 1) % worldsConfig.length];
         Stage.world(worldObj, worldObj.mode);
         Stage.skin(appData.equippedSkinIndex);
+    }
+
+    /* ---- Sterne, Gürtel und Rekord ---- */
+    const BELT_AT = [0, 200, 800, 2000, 4500, 9000, 16000];   // Sterne insgesamt; eine Welt bringt rund 300
+    const beltOf = n => { let i = 0; while (i < BELT_AT.length - 1 && n >= BELT_AT[i + 1]) i++; return i; };
+    // Beste eigene Punktzahl dieser Klassenstufe (0 = es gibt noch keine)
+    const ownBest = () => Math.max(0, ...(appData.highscores || []).filter(e => e.grade === selectedGrade && !(e.name === 'Meister' && e.score === 30)).map(e => e.score));
+
+    // Einzige Stelle, an der Punkte dazukommen: zählt auch die Gesamtsterne und meldet Rekord und Gürtel
+    function addScore(n) {
+        const best = ownBest(), before = score, belt = beltOf(appData.totalStars);
+        score += n; appData.totalStars += n;
+        if (best > 0 && before <= best && score > best) { showToast('🏆', T[currentLang].newRecord, 'record'); }
+        const now = beltOf(appData.totalStars);
+        if (now > belt) { ART.rank = now; Stage.belt(true); saveAllData(); showToast(beltSvg(now), T[currentLang].beltName[now] + '!', 'belt'); }
+    }
+
+    const beltSvg = i => `<svg viewBox="0 2 72 50" aria-hidden="true">${ART.beltIcon(i)}</svg>`;
+    // Hinweise nacheinander zeigen, zwischen Papierrolle und Knöpfen - dort verdecken sie weder Aufgabe noch Ninja
+    let toastList = [], toastTimer = null;
+    function showToast(icon, text, sound) { toastList.push([icon, text, sound]); if (!toastTimer) nextToast(); }
+    function nextToast() {
+        const el = document.getElementById('toast'), t = toastList.shift(); el.classList.remove('on'); toastTimer = null;
+        if (!t) return;
+        el.innerHTML = t[0] + '<span></span>'; el.lastChild.textContent = t[1]; void el.offsetWidth; el.classList.add('on');
+        if (t[2]) playRetroSound(t[2]);
+        toastTimer = setTimeout(nextToast, 2300);
+    }
+
+    // Gürtelanzeige im Hauptmenü und über der Bestenliste
+    function showBelts() {
+        const L = T[currentLang], n = appData.totalStars, i = beltOf(n), last = i === BELT_AT.length - 1, from = BELT_AT[i], to = last ? n : BELT_AT[i + 1];
+        const pct = last ? 100 : Math.round(100 * (n - from) / (to - from));
+        const chip = document.getElementById('belt-chip'); chip.innerHTML = `${beltSvg(i)}<span class="t">${L.beltName[i]}</span><span class="bar"><i style="width:${pct}%"></i></span><span class="n">${last ? '⭐ ' + n : n + ' / ' + to}</span>`;
+        chip.setAttribute('aria-label', L.beltName[i] + '. ' + (last ? L.beltMax : L.beltNext(to - n, i + 1).replace('⭐', '')));
+        document.getElementById('belt-row').innerHTML = BELT_AT.map((at, k) => `<div class="${k === i ? 'now' : k > i ? 'no' : ''}">${beltSvg(k)}${k > i ? at : L.beltShort[k]}</div>`).join('');
+        document.getElementById('belt-next').textContent = last ? L.beltMax + ' ⭐ ' + n : L.beltNext(to - n, i + 1);
     }
 
     // Zweimal pro Welt ein längerer Lauf mit Plattformen und Schluchten: zur Halbzeit und vor dem Boss.
@@ -4045,7 +4137,7 @@ const Sound = (() => {
                 
                 coins += gainCoins; 
                 appData.totalCoins += gainCoins; 
-                score += gainScore;
+                addScore(gainScore);
                 
                 saveAllData(); 
                 updateUI();
@@ -4338,7 +4430,8 @@ const Sound = (() => {
         };
         saveAllData();
         
-        document.getElementById('final-score').innerText = T[currentLang].finalScoreTemplate(score, coins); 
+        const best = ownBest();
+        document.getElementById('final-score').innerText = (best > 0 && score > best ? '🏆 ' + T[currentLang].newRecord + '\n' : '') + T[currentLang].finalScoreTemplate(score, coins); 
         
         const list = appData.highscores || [];
         if (score > 0 && (list.length < 10 || score > list[list.length - 1].score)) {
@@ -4504,7 +4597,7 @@ const Sound = (() => {
         ['pointerup', 'keydown'].forEach(e => document.addEventListener(e, () => { if (!isMuted) initAudio(); }, { capture: true }));
         document.addEventListener('pointerdown', ev => { const t = ev.target.closest && ev.target.closest('button, .shop-item'); if (!t || t.disabled || t.closest('#run-pad') || !audioCtx) return; playRetroSound(t.classList.contains('num-btn') ? 'key' : 'tap'); });
         // Lauf ohne Anstossen: kleiner Bonus, aber weniger als eine richtige Antwort (10)
-        Stage.on('onClean', () => { score += 5; playRetroSound('clean'); updateUI(); Stage.cheerRun(T[currentLang].cleanRun); });
+        Stage.on('onClean', () => { addScore(5); playRetroSound('clean'); updateUI(); Stage.cheerRun(T[currentLang].cleanRun); });
         // Abenteuerlauf: Münzen gibt es nur oben auf den Plattformen und in der Truhe
         const purse = n => { coins += n; appData.totalCoins += n; };
         Stage.on('onCoin', () => { purse(1); playRetroSound('coin'); updateUI(); });
@@ -4516,7 +4609,7 @@ const Sound = (() => {
             playRetroSound('chest'); saveAllData(); updateUI();
         });
         Stage.on('onGoal', () => { if (!pendingAdvance || !walkPhase) return; clearTimeout(pendingAdvance); pendingAdvance = null; saveAllData(); const go = advance; advance = null; if (go) go(); });
-        Stage.on('onStar', () => { score += 1; playRetroSound('star'); updateUI(); });
+        Stage.on('onStar', () => { addScore(1); playRetroSound('star'); updateUI(); });
         const busy = ev => !walkPhase || isPaused || (ev && ev.target.closest && ev.target.closest('#ui-bar'));
         const jump = ev => { if (busy(ev)) return; if (ev) ev.preventDefault(); playRetroSound('jump'); Stage.jump(); };
         const roll = ev => { if (busy(ev)) return; if (ev) ev.preventDefault(); playRetroSound('roll'); Stage.roll(true); };
