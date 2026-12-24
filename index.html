@@ -215,7 +215,7 @@ input { font: 800 20px 'Grandstander', sans-serif; user-select: text; -webkit-us
                 <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Löse die Mathe-Aufgaben so schnell wie möglich, um anzugreifen. Ist der Timer abgelaufen oder deine Antwort falsch, schlägt das Monster zu!</p>
                 
                 <h3 style="color:#ffd32a; margin-bottom:5px;">⭐ Laufen, springen, rollen</h3>
-                <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Zwischen den Kämpfen läuft dein Ninja weiter. <strong style="color:white;">Springen</strong> hilft über Hindernisse, zweimal tippen macht einen Salto. <strong style="color:white;">Rollen</strong> bringt dich unter hängenden Hindernissen durch, gedrückt halten heißt ducken. In der Luft wird daraus eine Flugrolle. Jeder Stern gibt 1 Punkt. Anstoßen kostet kein Leben.</p>
+                <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Zwischen den Kämpfen läuft dein Ninja weiter. <strong style="color:white;">Springen</strong> hilft über Hindernisse, zweimal tippen macht einen Salto. <strong style="color:white;">Rollen</strong> bringt dich unter hängenden Hindernissen durch, gedrückt halten heißt ducken. In der Luft wird daraus eine Flugrolle. Jeder Stern gibt 1 Punkt. Läufst du ohne Anstoßen durch, bekommst du 5 Punkte extra. Anstoßen kostet kein Leben, aber die Sterne am Hindernis purzeln weg.</p>
                 
                 <h3 style="color:#ffd32a; margin-bottom:5px;">🛒 Der Shop & Items</h3>
                 <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Sammle Münzen durch richtige Antworten und besiegte Bosse. Im Shop kannst du neue Ninja-Outfits freischalten oder mächtige Items kaufen:</p>
@@ -251,7 +251,7 @@ input { font: 800 20px 'Grandstander', sans-serif; user-select: text; -webkit-us
                 <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Solve the math problems as fast as you can to attack. If the timer runs out or your answer is wrong, the monster strikes!</p>
                 
                 <h3 style="color:#ffd32a; margin-bottom:5px;">⭐ Run, jump, roll</h3>
-                <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Between fights your ninja keeps running. <strong style="color:white;">Jump</strong> over obstacles and tap twice for a flip. <strong style="color:white;">Roll</strong> under hanging obstacles, or hold to duck. In mid-air it becomes a flying roll. Each star gives 1 point. Bumping into things never costs a life.</p>
+                <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Between fights your ninja keeps running. <strong style="color:white;">Jump</strong> over obstacles and tap twice for a flip. <strong style="color:white;">Roll</strong> under hanging obstacles, or hold to duck. In mid-air it becomes a flying roll. Each star gives 1 point. Get through without bumping into anything and you earn 5 extra points. Bumping never costs a life, but the stars at that obstacle tumble away.</p>
                 
                 <h3 style="color:#ffd32a; margin-bottom:5px;">🛒 Shop & Items</h3>
                 <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Collect coins by giving correct answers and defeating bosses. You can unlock new ninja outfits or buy powerful items in the shop:</p>
@@ -927,7 +927,145 @@ const ART = (() => {
     'Vulkan': () => f('M8 2H82L70 30L62 24L46 88L36 34L24 46Z', '#5a3f4a', fill('M46 0H84L70 30L62 24L46 88Z', '#3b2530')) + line('M30 6L36 22L30 34M52 8L48 30L52 48', 6, '#ff6a2a') + line('M30 6L36 22L30 34M52 8L48 30L52 48', 2.5, '#ffd45c'),
     'Drache': () => line('M45 2L16 48M45 2L74 48', 5) + f('M28 48C20 28 38 24 38 8C54 18 54 26 60 24C70 34 68 42 62 48Z', '#ff8a2e', fill('M36 48C34 36 44 34 46 22C54 32 56 40 54 48Z', '#ffe26b')) + f('M8 46H82L70 74H20Z', '#6b4452', fill('M46 42H90V80H46Z', '#4a2c3c')) + f('M34 74H56L45 88Z', '#4a2c3c')
   };
-  ART.props = {}; for (const k in lo) ART.props[k] = { lo: [82, 82, 6, 14, lo[k]], hi: [102, 102, 6, 6, hi[k]] };
+  /* Weitere Hindernisse: jede Welt hat drei Sorten zum Drueberspringen und drei zum Drunterdurchrollen */
+  const c = (x, y, r) => `M${x - r} ${y}A${r} ${r} 0 1 1 ${x + r} ${y}A${r} ${r} 0 1 1 ${x - r} ${y}Z`;
+  const two = (d, w, col, k = 3.5) => line(d, w + k * 2) + line(d, w, col);                      // Strich mit Kontur
+  const polar = (n, r, x, y, a0 = 0) => Array.from({ length: n }, (_, i) => { const a = a0 + i * 2 * Math.PI / n; return [+(x + r * Math.cos(a)).toFixed(1), +(y + r * Math.sin(a)).toFixed(1)]; });
+  const wedge = (n, cols, x, y, r) => { const p = polar(n, r * 1.4, x, y); return p.map((q, i) => { const s = p[(i + 1) % n]; return fill(`M${x} ${y}L${q[0]} ${q[1]}L${s[0]} ${s[1]}Z`, cols[i % cols.length]); }).join(''); };
+  const nest = (back, col) => back + f('M2 35C12 42 58 42 68 35C70 50 58 54 35 54C12 54 0 50 2 35Z', col, line('M8 42L22 50M20 41L36 52M34 42L50 52M50 41L60 48M62 40L46 52M46 42L30 53M28 42L14 50', 2.5, '#7c4a2a'));
+  const lo2 = {
+    'Wald': [
+      () => f('M6 54C-3 44 3 31 14 32C14 17 30 10 38 20C50 12 63 21 58 34C70 38 71 49 64 54Z', '#6cb84f', fill('M-2 44C18 52 44 50 72 36V58H-2Z', '#458a38') + line('M20 28C22 24 26 22 30 23M46 25C50 24 53 26 54 29', 3.5, '#a3dd7a')) + [[17, 41], [33, 31], [49, 38], [34, 46]].map(p => f(c(p[0], p[1], 4.6), '#f2452f', oval(p[0] - 1.5, p[1] - 1.5, 1.5, 1.5, '#ffc4b8'), 3)).join(''),
+      () => f('M5 54C3 38 14 19 32 18C52 14 66 32 66 54Z', '#a3acbf', fill('M2 46C26 50 48 40 60 24H72V58H2Z', '#7a849c') + line('M24 44L31 47M44 46L50 42', 3.5, '#7a849c')) + f('M13 33C13 17 48 8 57 27C52 36 45 27 39 33C33 40 28 30 22 36C18 39 13 37 13 33Z', '#6cb84f', line('M22 24C27 20 34 19 38 20', 3.5, '#a3dd7a'))
+    ],
+    'Strand': [
+      () => two('M35 34V6', 2, '#a56a3c', 2.5) + f('M36 5L52 11L36 18Z', '#f2452f', '', 3.5) + f('M8 54V25H13V30H18V25H24V54Z', '#ffe0a0', fill('M17 20H26V58H17Z', '#e0b060')) + f('M46 54V25H52V30H57V25H62V54Z', '#ffe0a0', fill('M55 20H66V58H55Z', '#e0b060')) + f('M20 54V35H50V54Z', '#f7cf82', fill('M16 48H54V58H16Z', '#e0b060')) + f('M29 54V47A6 6 0 0 1 41 47V54Z', '#8f5f33', '', 3.5),
+      { roll: 22, fn: () => f(c(35, 32, 22), '#fff', wedge(6, ['#f2452f', '#fff', '#3d8fe0', '#fff', '#ffc62e', '#fff'], 35, 32, 22) + polar(6, 22, 35, 32).map(p => line(`M35 32L${p[0]} ${p[1]}`, 2.5)).join('')) + f(c(35, 32, 5), '#fff', '', 3) }
+    ],
+    'Süßigkeiten-Insel': [
+      { wob: 1, fn: () => f('M4 39C4 33 34 33 34 39V50C34 56 4 56 4 50Z', '#fff', fill('M24 30H38V58H24Z', '#e2dcf0') + oval(17, 39, 10, 3, '#f4f0fb')) + f('M35 39C35 33 66 33 66 39V50C66 56 35 56 35 50Z', '#ffb3d1', fill('M56 30H70V58H56Z', '#ee86b2') + oval(49, 39, 10, 3, '#ffd6e6')) + f('M19 19C19 12 51 12 51 19V31C51 37 19 37 19 31Z', '#fff3c4', fill('M41 8H55V40H41Z', '#f0d68c') + oval(34, 18, 11, 3, '#fffbe6')) },
+      () => f('M4 54V34L63 24V54Z', '#ffe3b5', fill('M0 41L68 36V43L0 48Z', '#ff7ab0') + fill('M50 20H68V58H50Z', '#c97a3a', .35)) + f('M4 35C16 16 44 10 63 24V31C56 37 52 29 46 34C40 40 33 30 26 36C19 42 11 36 4 41Z', '#ff9cc6', line('M20 26C28 20 38 18 46 19', 3.5, '#ffd6e6')) + f(c(46, 11, 7), '#f2452f', oval(43.5, 8.5, 2, 2, '#ffc4b8'), 3.5)
+    ],
+    'Schloss': [
+      () => f('M12 54V24C12 3 58 3 58 24V54Z', '#9aa0c4', fill('M42 0H64V58H42Z', '#6e7499') + line('M35 17C45 17 45 41 35 41C25 41 25 17 35 17Z', 5, '#565c82')) + f('M3 54C5 44 10 42 13 49C16 40 21 42 24 54Z', '#5da447', '', 3.5) + f('M48 54C50 45 55 44 57 49C61 42 66 46 67 54Z', '#5da447', '', 3.5),
+      { wob: 1, fn: () => f(c(24, 8, 4.5), '#b6f07a', '', 3) + f(c(46, 5, 3.4), '#b6f07a', '', 3) + f('M10 27C9 17 18 20 23 14C29 8 34 18 41 14C50 8 61 15 60 27Z', '#8fdc4a', oval(26, 20, 4, 3, '#d6ff9c')) + f('M8 27H62C69 42 58 54 35 54C12 54 1 42 8 27Z', '#565c82', fill('M36 24H72V58H30Z', '#383d5c') + line('M16 36C16 41 18 45 21 47', 3.5, '#8d93b5')) + f('M4 22H66V30H4Z', '#6e7499') }
+    ],
+    'Straße': [
+      () => f('M30 1H40V12H30Z', '#c93425') + f('M7 29H21V42H7Z', '#c93425') + f('M49 29H63V42H49Z', '#c93425') + f('M19 52V22H51V52Z', '#f2452f', fill('M39 18H56V56H39Z', '#c93425')) + f('M16 25C16 6 54 6 54 25Z', '#ff6a55', fill('M40 0H58V28H40Z', '#d93c2b')) + f(c(35, 37, 6.5), '#ffd45c', '', 3.5) + f('M13 47H57V54H13Z', '#c93425'),
+      { roll: 22, fn: () => f(c(35, 32, 22), '#454b66', polar(12, 22, 35, 32).map(p => line(`M${(p[0] * .8 + 7).toFixed(1)} ${(p[1] * .8 + 6.4).toFixed(1)}L${p[0]} ${p[1]}`, 3.5, '#23263a')).join('')) + f(c(35, 32, 12), '#d5deea', polar(5, 12, 35, 32, -1.57).map(p => line(`M35 32L${p[0]} ${p[1]}`, 4, '#8c9bb8')).join('')) + f(c(35, 32, 3.6), '#ffc62e', '', 2.5) }
+    ],
+    'Dino-Dschungel': [
+      () => nest(f('M9 38C7 16 31 14 32 38Z', '#fff3dc', oval(16, 27, 3, 2.6, '#5dbf8a') + oval(24, 33, 3.4, 2.8, '#5dbf8a')) + f('M38 38C38 14 62 16 61 38Z', '#fff3dc', oval(54, 27, 3, 2.6, '#5dbf8a') + oval(45, 33, 3.4, 2.8, '#5dbf8a')) + f('M22 38C20 8 50 8 48 38Z', '#ffe9b8', oval(30, 22, 3.4, 3, '#ff8a5c') + oval(40, 28, 3.6, 3, '#ff8a5c') + oval(31, 33, 2.6, 2.4, '#ff8a5c')), '#b07a45'),
+      { wob: 1, fn: () => two('M38 54C32 46 42 40 40 32', 5, '#3fae5c') + f('M36 54C28 38 10 38 3 52C14 56 26 56 36 54Z', '#3fae5c', line('M12 50C20 47 28 49 34 53', 3, '#2b8443')) + f('M38 54C44 40 60 38 68 50C60 56 48 56 38 54Z', '#3fae5c', line('M60 49C52 47 46 50 41 53', 3, '#2b8443')) + f('M20 14L24 21L29 15L33 21L38 16L36 24L32 21L28 26L24 22L18 26Z', '#fff', '', 3) + f('M62 20C64 0 28 -8 11 7L38 18L11 27C20 42 62 42 62 20Z', '#e0355a', fill('M20 32C38 38 56 32 66 16V46H20Z', '#b0203f') + oval(44, 6, 4, 3, '#ffb0c0') + oval(53, 16, 3.4, 3, '#ffb0c0') + oval(34, 4, 2.6, 2, '#ffb0c0')) }
+    ],
+    'Ritterburg': [
+      { roll: 22, fn: () => f(c(35, 32, 22), '#f7cd5e', line('M35 32C38 28 42 32 40 37C36 44 26 41 26 32C26 21 40 18 47 26C54 36 46 48 34 48', 3.5, '#c98f2a') + line('M19 26L23 24M20 42L24 43M36 14L40 15M52 40L54 35', 3, '#c98f2a')) },
+      () => f(c(18, 41, 13), '#565c82', fill('M6 44C16 52 28 48 34 34V58H4Z', '#383d5c') + oval(13, 35, 4, 3, '#a5add0')) + f(c(52, 41, 13), '#565c82', fill('M40 44C50 52 62 48 68 34V58H38Z', '#383d5c') + oval(47, 35, 4, 3, '#a5add0')) + f(c(35, 18, 13), '#565c82', fill('M23 21C33 29 45 25 51 11V35H21Z', '#383d5c') + oval(30, 12, 4, 3, '#a5add0'))
+    ],
+    'Pirat': [
+      () => f('M9 13L46 8C64 8 64 38 48 38L9 34Z', '#565c82', fill('M0 26L66 26V44H0Z', '#383d5c') + line('M20 17L40 14', 3.5, '#a5add0')) + f('M2 10H12V37H2Z', '#6e7499') + f(c(62, 22, 4), '#6e7499', '', 3.5) + f(c(40, 39, 15), '#b87842', polar(6, 15, 40, 39).map(p => line(`M40 39L${p[0]} ${p[1]}`, 4, '#7c4a2a')).join('')) + f(c(40, 39, 4.6), '#ffc62e', '', 3),
+      () => [[8, 62, 41], [11, 59, 28], [14, 56, 15]].map(([a, b, y]) => f(`M${a} ${y}H${b}A6.5 6.5 0 0 1 ${b} ${y + 13}H${a}A6.5 6.5 0 0 1 ${a} ${y}Z`, '#ecc58a', Array.from({ length: 7 }, (_, i) => line(`M${a + i * 9 - 4} ${y + 13}L${a + i * 9 + 3} ${y}`, 3, '#b98a4c')).join(''))).join('') + two('M56 21C68 20 70 34 64 44', 5, '#ecc58a', 3)
+    ],
+    'Kanal': [
+      () => f('M20 13H67V54H20Z', '#8b97a5', fill('M16 40H72V58H16Z', '#5c6672') + line('M52 13V54', 3.5, '#5c6672')) + f('M4 33C4 6 36 6 36 33C36 61 4 61 4 33Z', '#a9b5c2') + f('M10 33C10 15 30 15 30 33C30 51 10 51 10 33Z', '#2a3340', fill('M6 36C14 32 22 40 34 34V56H6Z', '#8fdc4a'), 3) + f('M12 44C18 40 26 46 26 54H2C2 48 8 48 12 44Z', '#8fdc4a', oval(13, 50, 3, 2, '#d6ff9c'), 3.5),
+      { wob: 1, fn: () => f('M12 54C-1 46 6 25 27 21L20 7L31 12L36 5L41 12L51 8L44 21C64 25 71 46 58 54Z', '#565c78', fill('M38 20C58 26 62 44 52 58H74V16Z', '#383d55') + line('M16 40C16 34 20 30 25 28M27 46C27 42 29 39 32 37', 3.5, '#8d93b5')) + f('M25 17H46V23H25Z', '#ffc62e', '', 3.5) }
+    ],
+    'Eis-Gebirge': [
+      () => two('M14 38V51M48 38V51', 3, '#a8693d', 2.5) + two('M4 52H54C66 52 69 43 62 38', 4, '#ffc62e', 3) + f('M4 30H60V39H4Z', '#e0453a', fill('M0 35H64V42H0Z', '#b02e28')) + f('M16 9H48V30H16Z', '#46bf62', fill('M28 4H36V34H28Z', '#fff') + fill('M38 4H52V34H38Z', '#1c5a30', .3)) + f('M32 10C24 0 18 4 20 9ZM32 10C40 0 46 4 44 9Z', '#fff', '', 3.5),
+      { roll: 22, fn: () => f(c(35, 32, 22), '#f4faff', line('M20 24C23 18 28 15 34 14M50 38C48 44 43 48 37 49M26 34C28 30 33 29 36 31M43 24C46 25 48 28 48 31M27 43L31 45', 4, '#a9d3f2')) }
+    ],
+    'Himmel': [
+      () => line('M9.5 50A25.5 25.5 0 0 1 60.5 50', 27, INK, 'style="stroke-linecap:butt"') + [[33.5, '#f2452f'], [28.3, '#ffc62e'], [23.1, '#46bf62'], [18, '#3d8fe0']].map(([r, col]) => line(`M${35 - r} 50A${r} ${r} 0 0 1 ${35 + r} 50`, 5.6, col, 'style="stroke-linecap:butt"')).join('') + [10, 60].map(x => f(`M${x - 13} 56C${x - 18} 48 ${x - 10} 43 ${x - 6} 45C${x - 4} 38 ${x + 6} 39 ${x + 7} 45C${x + 14} 43 ${x + 17} 51 ${x + 12} 56Z`, '#fff', fill(`M${x - 18} 51H${x + 18}V60H${x - 18}Z`, '#c8dcf2'), 3.5)).join(''),
+      { wob: 1, fn: () => nest([[17, 27, 10], [53, 27, 10], [35, 20, 12]].map(([x, y, r]) => f(`M${x - r} 42V${y}A${r} ${r} 0 0 1 ${x + r} ${y}V42Z`, '#ffd93b', fill(`M${x + r * .3} ${y - r * 1.2}H${x + r + 2}V44H${x + r * .3}Z`, '#f0ab2a')) + oval(x - 4, y - 1, 1.9, 2.3, INK) + oval(x + 4, y - 1, 1.9, 2.3, INK) + f(`M${x - 4} ${y + 4}H${x + 4}L${x} ${y + 9}Z`, '#ff7a2e', '', 2.5)).join(''), '#b07a45') }
+    ],
+    'Weltall': [
+      () => f('M6 54L3 34L13 21L24 34L22 54Z', '#5ce0c8', fill('M13 21L24 34L22 58H13Z', '#36ab9c')) + f('M46 54L45 34L56 23L67 36L64 54Z', '#c79bff', fill('M56 23L70 36L64 58H56Z', '#9266d6')) + f('M19 54L17 20L33 1L49 20L47 54Z', '#8be9ff', fill('M33 1L52 20L47 58H33Z', '#4fb4e0') + fill('M22 22L31 10V32L24 40Z', '#e2faff')),
+      () => f('M22 54L29 38H43L50 54Z', '#8c9bb8', fill('M37 34H54V58H37Z', '#66718f')) + two('M42 22L25 7', 3, '#d5deea', 3) + f('M61 3C68 28 42 50 12 38Z', '#f2f5fb', fill('M66 0C70 30 44 48 18 40L24 48H74V0Z', '#a9b6cc')) + f(c(23, 6, 5), '#f2452f', '', 3.5)
+    ],
+    'Tiefsee': [
+      { wob: 1, fn: () => two('M35 53V12M35 42L17 30V15M35 35L53 24V9M17 30L7 25M53 24L64 20M35 22L27 14', 7, '#ff7a8a') + line('M33 48V30M16 27V18M51 21V12', 2.5, '#ffc4cc') },
+      () => f('M5 33C1 5 69 5 65 33Z', '#d3a6ff', fill('M44 4H72V36H40Z', '#a873e0') + line('M35 10V33M20 15L27 33M50 15L43 33', 3.5, '#8f5cc9')) + f('M5 32H65L58 45H12Z', '#5a2f7a') + f(c(35, 36, 7.5), '#fff', fill('M35 28H46V46H35Z', '#d9e2f2') + oval(32, 33, 2, 2, '#fff'), 3.5) + f('M3 39C12 45 58 45 67 39C64 58 6 58 3 39Z', '#d3a6ff', fill('M44 38H72V60H36Z', '#a873e0') + line('M35 44V54M20 43L25 52M50 43L45 52', 3.5, '#8f5cc9'))
+    ],
+    'Vulkan': [
+      () => f('M2 54L13 20L25 54Z', '#4d4378', fill('M13 20L28 54H14Z', '#2b2547')) + f('M45 54L57 25L68 54Z', '#4d4378', fill('M57 25L72 54H57Z', '#2b2547')) + f('M15 54L34 1L52 54Z', '#5d5290', fill('M34 1L56 54H36Z', '#332c56') + fill('M33 10L30 32L24 42Z', '#a79bdc')) + two('M4 53H66', 2.5, '#ff8a2e', 2.5),
+      { wob: 1, fn: () => f('M22 38C17 26 25 22 22 10C31 15 32 5 37 -1C40 9 50 12 47 23C46 30 50 33 47 38Z', '#ff7a2e', fill('M28 40C25 30 32 28 32 18C40 22 44 30 41 40Z', '#ffe26b')) + f('M6 54L20 35H50L64 54Z', '#6b4a56', fill('M40 30H70V58H44Z', '#4a2f3b') + line('M24 35C24 42 28 42 28 47M42 35C42 40 39 41 39 45', 5, '#ff7a2e')) }
+    ],
+    'Drache': [
+      () => f('M1 54C7 38 19 32 25 21C31 11 43 12 48 24C56 30 65 40 69 54Z', '#ffc62e', fill('M40 14C48 26 52 40 46 58H74V14Z', '#e0912a') + line('M14 46C18 43 23 43 26 46M27 35C31 32 36 32 39 35M34 49C38 46 43 46 46 49M46 39C49 37 53 37 55 39', 3, '#a8661a')) + f('M28 8H42L48 16L35 28L22 16Z', '#e0355a', fill('M35 8H50L35 28Z', '#b0203f') + fill('M27 11H33L29 17Z', '#ffb0c0'), 3.5) + f(c(12, 49, 5), '#ffe26b', '', 3),
+      () => f('M38 12C38 -6 66 -8 69 14C62 8 54 11 50 19Z', '#e0355a', fill('M54 -6H74V20H58Z', '#b0203f')) + f('M10 54V30C10 5 60 5 60 30V54Z', '#d5deea', fill('M42 0H66V58H42Z', '#93a1bd') + line('M20 45V48M28 45V48M36 45V48', 4, '#66718f') + line('M20 18C24 14 29 12 34 12', 3.5, '#fff')) + f('M5 27H48V37H5Z', '#2b2f45', oval(18, 32, 3.4, 2.6, '#ffc62e') + oval(32, 32, 3.4, 2.6, '#ffc62e')) + f('M7 49H63V55H7Z', '#93a1bd', '', 3.5)
+    ]
+  };
+  const leaf = (x, y, s, col, vein) => f(`M${x} ${y}C${x + s * 8} ${y - 17} ${x + s * 34} ${y - 13} ${x + s * 40} ${y + 7}C${x + s * 28} ${y + 17} ${x + s * 8} ${y + 13} ${x} ${y}Z`, col, line(`M${x + s * 6} ${y}L${x + s * 32} ${y + 4}`, 3, vein));
+  const hi2 = {
+    'Wald': [
+      { rope: 'vine', fn: () => f('M45 6C64 10 75 30 73 52C71 74 58 88 45 88C32 88 19 74 17 52C15 30 26 10 45 6Z', '#b0713f', fill('M48 0H80V92H42Z', '#8a5230') + line('M20 34C28 44 38 44 45 34C52 44 62 44 70 34M16 52C24 62 36 62 45 52C54 62 66 62 74 52M20 70C28 78 38 78 45 70C52 78 62 78 70 70', 4.5, '#5f3520')) + f('M45 14C30 20 12 14 6 4C22 -1 38 0 45 8C52 0 68 -1 84 4C78 14 60 20 45 14Z', '#5da447', line('M14 6L40 10M76 6L50 10', 3, '#3f7f33')) },
+      () => f('M20 36H70V84H20Z', '#ecb877', fill('M54 30H76V90H54Z', '#c98a55') + line('M20 52H70M20 68H70', 3, '#b07a45')) + f(c(45, 56, 12), '#4a2a20', oval(41, 55, 3, 3.6, '#fff') + oval(50, 55, 3, 3.6, '#fff') + oval(40.5, 55.5, 1.5, 2, INK) + oval(49.5, 55.5, 1.5, 2, INK)) + two('M45 73V80', 4, '#a56a3c', 3) + f('M45 3L86 38L78 45L45 18L12 45L4 38Z', '#f2452f', fill('M45 0H92V50H45Z', '#c93425'))
+    ],
+    'Strand': [
+      () => line(c(45, 46, 28), 27) + line(c(45, 46, 28), 19, '#fff') + line(c(45, 46, 28), 19, '#f2452f', 'stroke-dasharray="22 22" style="stroke-linecap:butt"') + line('M24 27C29 22 36 18 43 18', 4, '#fff', 'opacity=".55"') + two('M45 2V12', 4, '#ecc58a', 3),
+      { rope: 'vine', fn: () => f('M46 10C18 16 4 42 13 70C17 78 26 76 26 68C24 50 34 32 52 24Z', '#ffd93b', fill('M20 80C10 50 24 26 52 18L52 30C36 36 28 50 32 80Z', '#f0ab2a')) + f('M46 10C72 14 88 42 77 68C73 77 64 74 65 66C67 50 58 34 40 24Z', '#ffd93b', fill('M70 80C82 50 70 26 44 16L40 28C60 36 66 50 60 72Z', '#f0ab2a')) + f('M40 12C32 36 33 62 41 84C46 91 55 87 53 79C49 58 51 36 57 16Z', '#ffe26b', fill('M50 10H64V92H48C46 66 46 38 50 10Z', '#f0ab2a')) + f('M37 1H54L58 20H35Z', '#7c4a2a') }
+    ],
+    'Süßigkeiten-Insel': [
+      { rope: 'vine', fn: () => two('M45 4C34 20 27 34 25 50M45 4C56 18 63 28 65 42', 3.5, '#5da447', 3) + f('M45 6C55 -4 76 0 83 14C68 21 52 19 45 6Z', '#6cb84f', line('M52 8L74 12', 3, '#458a38')) + f(c(25, 66, 20), '#f2452f', fill('M8 72C22 82 40 74 44 54L50 90H4Z', '#c4243c') + oval(17, 57, 5, 4, '#ffc4b8')) + f(c(66, 58, 20), '#f2452f', fill('M49 64C63 74 81 66 85 46L91 82H45Z', '#c4243c') + oval(58, 49, 5, 4, '#ffc4b8')) },
+      () => { const d = 'M18 80C30 64 68 48 74 30C78 10 56 4 45 24C34 4 12 10 16 30C22 48 60 64 72 80'; return line(d, 21) + line(d, 13, '#c97a3a') + line('M20 20C24 14 32 14 36 20M54 20C58 14 66 14 70 20', 4, '#f0ad6a') + line('M18 34L20 36M34 56L37 55M56 57L59 59M69 38L71 36M26 70L28 69M45 27L45 28M62 70L64 72', 4.5, '#fff'); }
+    ],
+    'Schloss': [
+      { rope: 'chain', fn: () => f('M12 78V42C12 2 78 2 78 42V78Z', '#4d4378', oval(36, 56, 4.5, 5.5, '#ffe26b') + oval(54, 56, 4.5, 5.5, '#ffe26b') + oval(37, 57, 2, 3, INK) + oval(53, 57, 2, 3, INK)) + line('M28 18V76M45 12V76M62 18V76M14 40H76', 7) + line('M28 18V76M45 12V76M62 18V76M14 40H76', 3, '#ffc62e') + f('M6 74H84V87H6Z', '#ffc62e', fill('M50 70H88V92H50Z', '#e0912a')) + line('M45 3V10', 6) },
+      () => f(c(45, 78, 9), '#8f5f33') + f('M45 6C67 6 66 30 70 50C72 60 80 64 82 72H8C10 64 18 60 20 50C24 30 23 6 45 6Z', '#ffc62e', fill('M52 0H88V80H56C60 50 58 24 52 0Z', '#e0912a') + line('M30 24C28 32 28 40 26 48', 5, '#fff0b0') + line('M12 62H78', 4, '#b86a1c'))
+    ],
+    'Straße': [
+      () => f('M45 2L88 45L45 88L2 45Z', '#ffc62e', fill('M45 0H92V92H45Z', '#f0a32a') + line('M45 14L76 45L45 76L14 45Z', 4)) + line('M45 28V48', 9) + oval(45, 61, 5.2, 5.2, INK),
+      { rope: 'chain', fn: () => f('M35 6H55V22H35Z', '#8c9bb8', fill('M46 0H60V26H46Z', '#66718f')) + f(c(45, 52, 35), '#6b7292', fill('M20 78C50 84 72 66 74 26L90 40V94H20Z', '#454b66') + oval(31, 36, 9, 6, '#b5bdd8') + line('M62 48L56 56L62 62', 3.5, '#383d55')) }
+    ],
+    'Dino-Dschungel': [
+      { rope: 'vine', fn: () => two('M36 60L34 84M54 60L56 84M45 60V88', 3, '#ffe26b', 2.5) + f('M45 12C68 12 70 42 84 64C74 62 70 68 64 77C58 67 51 69 45 80C39 69 32 67 26 77C20 68 16 62 6 64C20 42 22 12 45 12Z', '#9a5be0', fill('M50 8H90V84H54C58 60 56 30 50 8Z', '#7038b0') + line('M32 28C27 40 24 48 18 56', 4.5, '#d3a6ff')) + f('M26 24C26 2 64 2 64 24C56 32 50 24 45 30C40 24 34 32 26 24Z', '#3fae5c') },
+      { rope: 'vine', fn: () => two('M45 2V74', 4, '#2b8443', 3) + leaf(45, 14, 1, '#5dcf7a', '#2b8443') + leaf(45, 24, -1, '#3fae5c', '#2b8443') + leaf(45, 40, 1, '#3fae5c', '#2b8443') + leaf(45, 50, -1, '#5dcf7a', '#2b8443') + f('M45 60C58 64 60 78 45 90C30 78 32 64 45 60Z', '#5dcf7a', line('M45 66V80', 3, '#2b8443')) }
+    ],
+    'Ritterburg': [
+      () => f('M14 10H76V88L45 70L14 88Z', '#3d6fe0', fill('M45 4H82V92H45Z', '#2c50ac') + line('M20 12V76M70 12V76', 3.5, '#ffc62e')) + f('M29 52L26 30L37 39L45 25L53 39L64 30L61 52Z', '#ffc62e', fill('M45 20H70V56H45Z', '#e0912a'), 3.5) + two('M7 9H83', 6, '#a56a3c'),
+      () => two('M14 36C12 -8 78 -8 76 36', 4, '#8d99b8', 3) + f('M11 34H79L69 86H21Z', '#b87842', fill('M52 30H84V90H52Z', '#8a5230') + line('M30 34L34 86M60 34L56 86', 3, '#6b3f28') + fill('M8 46H82V54H8ZM8 70H82V77H8Z', '#8d99b8')) + f('M11 34C20 25 70 25 79 34C70 43 20 43 11 34Z', '#5cc0e8', oval(34, 33, 9, 2.5, '#c9f3ff'))
+    ],
+    'Pirat': [
+      () => { const p = polar(8, 41, 45, 46); return p.map(q => two(`M45 46L${q[0]} ${q[1]}`, 5, '#c98a55', 3)).join('') + two(c(45, 46, 25), 9, '#a8693d') + line(c(45, 46, 25), 2.5, '#d9a066') + f(c(45, 46, 9), '#ffc62e', oval(42, 43, 2.5, 2, '#fff0b0')); },
+      () => f('M45 6C50 30 84 42 80 66C76 90 14 90 10 66C6 42 40 30 45 6Z', '#5c94a8', fill('M20 58C26 48 40 48 46 56L54 50V66L46 60C40 68 26 68 20 58Z', '#ff8a5c') + fill('M44 74C50 66 62 66 67 73L74 68V82L67 76C62 84 50 84 44 74Z', '#ffd93b') + oval(27, 56, 2, 2, INK) + oval(51, 73, 2, 2, INK) + line('M8 56L44 90M12 42L64 92M24 34L78 84M34 24L84 68M82 56L46 90M78 42L26 92M66 34L12 84M56 24L6 68', 2.6, '#ffe9c4')) + f('M36 4H54V18H36Z', '#ecc58a', line('M36 11H54', 3, '#b98a4c'))
+    ],
+    'Kanal': [
+      () => f('M26 8H60V46C76 48 86 56 86 74H26Z', '#a8693d', fill('M22 58H90V78H22Z', '#7c4a2a') + line('M50 26H62M50 36H62', 4, '#ffe9c4')) + f('M22 4H64V17H22Z', '#d9a066') + f('M22 73H88V85H22Z', '#454b66') + f('M68 62C72 56 80 58 80 64C80 70 70 70 68 62Z', '#8fdc4a', '', 3),
+      () => two('M45 18V60', 4.5, '#fff3dc', 3) + two('M22 24L45 30L68 24M20 37L45 43L70 37', 4, '#fff3dc', 3) + f('M45 20L24 3C36 6 54 6 66 3Z', '#fff3dc') + f('M45 54C66 56 72 70 64 80C58 90 32 90 26 80C18 70 24 56 45 54Z', '#fff3dc', fill('M50 50H76V92H50Z', '#d9c39a')) + line('M33 66L40 73M40 66L33 73', 4) + line('M50 80H60', 4)
+    ],
+    'Eis-Gebirge': [
+      { rope: 'chain', fn: () => two('M45 2V20', 5, '#8c9bb8') + f('M12 26H78L72 85H18Z', '#f2452f', fill('M54 20H84V90H54Z', '#c93425') + fill('M8 66H82V74H8Z', '#fff')) + f('M22 33H42V56H24Z', '#c9f0ff', fill('M24 33H32L26 46Z', '#fff'), 3.5) + f('M48 33H68L66 56H48Z', '#c9f0ff', fill('M50 33H58L50 46Z', '#fff'), 3.5) + f('M7 16H83V27H7Z', '#fff', fill('M7 22H83V30H7Z', '#c0d2ea')) },
+      { rope: 'thin', fn: () => { const d = polar(6, 38, 45, 46, -Math.PI / 2).map(p => { const dx = p[0] - 45, dy = p[1] - 46, at = (k, s) => `${(45 + dx * k - dy * s).toFixed(1)} ${(46 + dy * k + dx * s).toFixed(1)}`; return `M45 46L${p[0]} ${p[1]}M${at(.55, 0)}L${at(.82, .24)}M${at(.55, 0)}L${at(.82, -.24)}`; }).join(''); return line(d, 12.5) + line(d, 6, '#d8f3ff') + f('M45 35L55 40.500V51.500L45 57L35 51.500V40.500Z', '#8fd0f5', '', 3.5); } }
+    ],
+    'Himmel': [
+      { free: 1, fn: () => two('M34 62L37 76M56 62L53 76', 2.5, '#ecc58a', 2.5) + f('M45 2C76 2 86 24 80 40C75 53 61 58 57 66H33C29 58 15 53 10 40C4 24 14 2 45 2Z', '#f2452f', fill('M30 -2H60C70 20 66 46 55 70H35C24 46 20 20 30 -2Z', '#ffd93b') + fill('M40 -2H50C54 20 52 46 49 70H41C38 46 36 20 40 -2Z', '#f2452f') + fill('M66 0H92V70H60C70 50 74 24 66 0Z', '#8a1030', .3) + line('M17 32C16 24 19 17 24 12', 4, '#ffc4b8')) + f('M34 74H56L54 88H36Z', '#b87842', line('M34 80H56', 3, '#7c4a2a')) },
+      { rope: 'thin', fn: () => line('M20 24V38M34 24V36M48 24V36M62 24V38M72 24V36', 3.5) + [[14, 36, 62], [28, 36, 76], [42, 36, 87], [56, 36, 72], [70, 36, 58]].map(([x, a, b], i) => f(`M${x} ${a}H${x + 9}V${b}H${x}Z`, ['#ff8a5c', '#ffd93b', '#6fd08a', '#5cc0e8', '#b58cff'][i], fill(`M${x + 5} ${a}H${x + 12}V${b}H${x + 5}Z`, INK, .18), 3.5)).join('') + f('M8 14H84V26H8Z', '#b87842', fill('M8 20H84V30H8Z', '#8a5230')) + line('M18 14L45 2L72 14', 4) }
+    ],
+    'Weltall': [
+      { free: 1, fn: () => { const ring = (s, k) => `M5 60A43 13 -20 0 ${s} 85 ${k}`; return two(ring(1, 32), 5, '#a873e0') + f(c(45, 46, 27), '#ffb25c', fill('M12 44C32 34 58 46 78 32V42C58 56 32 46 12 54Z', '#ffe0a0') + fill('M14 60C34 54 56 62 78 48V56C58 70 34 64 14 70Z', '#e0803a') + fill('M58 14H80V80H50C64 62 68 40 58 14Z', '#7a2a10', .25)) + two(ring(0, 32), 5, '#d3a6ff'); } },
+      { free: 1, fn: () => f('M34 66H56C58 76 50 80 45 91C40 80 32 76 34 66Z', '#ff8a2e', fill('M40 64H50C51 72 47 76 45 82C43 76 39 72 40 64Z', '#ffe26b')) + f('M29 42C18 48 12 58 12 74L32 64Z', '#f2452f') + f('M61 42C72 48 78 58 78 74L58 64Z', '#c93425') + f('M45 1C64 16 67 42 61 68H29C23 42 26 16 45 1Z', '#f2f5fb', fill('M50 0H74V72H52C56 46 56 20 50 0Z', '#b5c1d6') + fill('M20 -4H70V17H20Z', '#f2452f') + line('M24 58H66', 4, '#8c9bb8')) + f(c(45, 36, 9.5), '#5cc0e8', oval(42, 33, 3, 2.5, '#e2faff')) }
+    ],
+    'Tiefsee': [
+      { rope: 'thin', fn: () => two('M45 16V58C45 80 15 80 17 56', 6, '#d5deea') + f('M17 44L7 62L27 60Z', '#d5deea', '', 3.5) + line(c(45, 9, 6), 9) + line(c(45, 9, 6), 3.5, '#d5deea') + line('M36 34C48 26 60 30 62 40C64 50 50 52 54 62C58 72 72 70 78 60', 15) + line('M36 34C48 26 60 30 62 40C64 50 50 52 54 62C58 72 72 70 78 60', 8, '#ff9cb0') + line('M52 32L54 37M58 46L52 47M58 66L62 62', 2.5, '#d9607a') },
+      () => f('M13 64C4 18 30 6 45 6C60 6 86 18 77 64Z', '#f0b04a', fill('M56 0H92V70H58C66 44 66 20 56 0Z', '#c07a2a') + line('M24 28C27 21 31 17 37 15', 4.5, '#ffe3a0')) + f(c(45, 42, 18), '#4a90b8', fill('M24 40L44 20L52 24L28 52Z', '#a5dcfa')) + line('M45 25V59M28 42H62', 3.5) + f('M5 62H85V82H5Z', '#d9913a', fill('M52 58H90V86H52Z', '#a8661a') + oval(17, 72, 3, 3, '#7a4710') + oval(36, 72, 3, 3, '#7a4710') + oval(55, 72, 3, 3, '#5f360a') + oval(73, 72, 3, 3, '#5f360a'))
+    ],
+    'Vulkan': [
+      { rope: 'chain', fn: () => two('M26 18C26 -4 64 -4 64 18', 4, '#8c9bb8', 3) + f('M26 26H64L70 68H20Z', '#ffe26b', fill('M45 34C56 46 58 56 52 68H38C32 56 34 46 45 34Z', '#ff8a2e') + fill('M45 48C50 54 50 62 48 68H42C40 62 40 54 45 48Z', '#fff7c9')) + line('M33 26L29 68M57 26L61 68', 4.5) + f('M20 14H70V28H20Z', '#6b7292', fill('M50 10H74V32H50Z', '#454b66')) + f('M14 66H76V85H14Z', '#6b7292', fill('M50 62H80V90H50Z', '#454b66')) },
+      { rope: 'chain', fn: () => two('M14 34C12 -6 78 -6 76 34', 4, '#8c9bb8', 3) + f('M10 34H80C86 66 70 86 45 86C20 86 4 66 10 34Z', '#6b4a56', fill('M52 30H90V90H46C60 74 62 52 52 30Z', '#4a2f3b')) + f('M6 28H84V38C75 40 78 56 71 56C64 56 67 43 59 43C50 43 55 68 47 68C39 68 45 43 34 43C26 43 29 53 22 53C15 53 18 41 6 38Z', '#ff7a2e', fill('M2 24H88V34H2Z', '#ffd45c')) }
+    ],
+    'Drache': [
+      { rope: 'chain', fn: () => f('M24 10H66L87 37L45 89L3 37Z', '#3fd0c0', fill('M45 10H66L87 37H62Z', '#2fa89c') + fill('M62 37H90L45 92Z', '#1f8078') + fill('M28 37H62L45 89Z', '#36bcae') + fill('M24 10H45L28 37H3Z', '#a5f5ea') + line('M3 37H87M28 37L45 89L62 37L45 10Z', 3)) + f('M34 2H56V14H34Z', '#ffc62e', '', 3.5) },
+      () => f('M30 7C38 14 52 14 60 7L55 26H35Z', '#e0ac72') + f('M35 24C12 36 3 58 11 74C19 90 71 90 79 74C87 58 78 36 55 24Z', '#d9a066', fill('M56 20C74 40 76 66 60 90H92V20Z', '#a8693d') + line('M24 44C20 50 17 57 18 64', 4.5, '#f5d3a0')) + f('M31 20H59V28H31Z', '#e0355a', '', 3.5) + f(c(45, 59, 14), '#ffc62e', line('M45 51L47.5 57L54 57.500L49 62L50.5 68L45 64.500L39.5 68L41 62L36 57.500L42.5 57Z', 2.5, '#a8661a'))
+    ]
+  };
+  // Eigenschaften der ersten Sorte: free = schwebt ohne Seil, rope = Art der Aufhaengung
+  const first = { 'Wald': 'vine', 'Strand': 'vine', 'Dino-Dschungel': 'vine', 'Schloss': 'chain', 'Ritterburg': 'chain', 'Pirat': 'chain', 'Tiefsee': 'chain', 'Vulkan': 'chain', 'Drache': 'chain' };
+  const kind = (box, x) => typeof x === 'function' ? { art: [...box, x] } : Object.assign({}, x, { art: [...box, x.fn] });
+  ART.props = {};
+  for (const k in lo) ART.props[k] = {
+    lo: [lo[k], ...lo2[k]].map(x => kind([82, 82, 6, 14], x)),
+    hi: [{ fn: hi[k], rope: first[k], free: k === 'Weltall' ? 1 : 0 }, ...hi2[k]].map(x => kind([102, 102, 6, 6], x))
+  };
   Object.assign(ART.icons, {
     roll: () => line('M24 7A17 17 0 1 0 41 24', 13) + line('M24 7A17 17 0 1 0 41 24', 6.5, '#fff3dc') + form('M22 -3L40 7L22 18Z', '#fff3dc', '', 3.5),
     spin: () => line('M8 30A18 9 0 1 0 14 16', 9) + line('M8 30A18 9 0 1 0 14 16', 4, '#fff3dc')
@@ -1270,6 +1408,9 @@ const Stage = (() => {
       mk('dot', 12, 12, g => { g.fillStyle = '#fff'; g.beginPath(); g.arc(6, 6, 5, 0, 7); g.fill(); });
       mk('ring', 18, 18, g => { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(9, 9, 7, 0, 7); g.stroke(); g.lineWidth = 2.4; g.beginPath(); g.arc(9, 9, 4, 3.4, 4.6); g.stroke(); });
       mk('rope', 6, 16, g => { g.fillStyle = '#1d1a38'; g.fillRect(0, 0, 6, 16); g.fillStyle = '#d9b072'; g.fillRect(1.6, 0, 2.8, 16); g.fillStyle = '#a8783f'; g.fillRect(1.6, 0, 2.8, 3); g.fillRect(1.6, 8, 2.8, 3); });
+      mk('chain', 8, 16, g => { g.lineWidth = 5; g.strokeStyle = '#1d1a38'; g.strokeRect(2, -3, 4, 9); g.beginPath(); g.moveTo(4, 5); g.lineTo(4, 14); g.stroke(); g.lineWidth = 2; g.strokeStyle = '#b5c0d8'; g.strokeRect(2, -3, 4, 9); g.strokeRect(2, 13, 4, 9); g.beginPath(); g.moveTo(4, 4); g.lineTo(4, 15); g.stroke(); });
+      mk('vine', 8, 32, g => { g.fillStyle = '#1d1a38'; g.fillRect(1, 0, 6, 32); g.beginPath(); g.ellipse(4, 9, 4, 6, 0, 0, 7); g.ellipse(4, 25, 4, 6, 0, 0, 7); g.fill(); g.fillStyle = '#3f8f3a'; g.fillRect(2.6, 0, 2.8, 32); g.fillStyle = '#6cb84f'; g.beginPath(); g.ellipse(4.6, 9, 2.4, 4.2, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(3.4, 25, 2.4, 4.2, 0, 0, 7); g.fill(); });
+      mk('thin', 4, 16, g => { g.fillStyle = '#1d1a38'; g.fillRect(0, 0, 4, 16); g.fillStyle = '#e8eef7'; g.fillRect(1.3, 0, 1.4, 16); });
     }
 
     // SVG -> Textur. Ueber <img> mit Daten-URI, damit es auch offline in der App laeuft.
@@ -1288,7 +1429,8 @@ const Stage = (() => {
       this.clearItems(); (this.actors || []).forEach(o => { if (o.scene) { this.tweens.killTweensOf(o); o.destroy(); } }); this.actors = []; this.foe = null;
       const c = SCENERY.cast(name), want = c.foes.map(k => 'foe_' + k).concat(c.boss === 'lord' ? 'lord' : 'foe_' + c.boss), pr = ART.props[name];
       (this.castKeys || []).filter(k => !want.includes(k) && this.textures.exists(k)).forEach(k => this.textures.remove(k));
-      this.castKeys = want; this.loading = Promise.all(want.filter(k => !this.textures.exists(k)).map(k => this.svgTexture(k, this.P[k], D)).concat(pr ? [this.svgTexture('ob_lo', [...pr.lo.slice(0, 4), pr.lo[4]], D), this.svgTexture('ob_hi', [...pr.hi.slice(0, 4), pr.hi[4]], D)] : [])); return this.loading;
+      this.castKeys = want; this.loading = Promise.all(want.filter(k => !this.textures.exists(k)).map(k => this.svgTexture(k, this.P[k], D)).concat(pr ? ['lo', 'hi'].flatMap(t => pr[t].map((q, i) => this.svgTexture('ob_' + t + i, q.art, D))) : []));
+      this.props = pr; this.lastProp = {}; this.propBag = {}; return this.loading;
     }
     paint(name) { const b = SCENERY.build(name); this.look = this.look || {}; this.look[name] = b; this.textures.addCanvas('sky_' + name, b.sky); for (const k in b.layers) this.textures.addCanvas(k + '_' + name, b.layers[k]); b.sky = b.layers = null; }
     setWeather(name) {
@@ -1434,31 +1576,83 @@ const Stage = (() => {
     /* ---- Laufphase: springen, Sterne sammeln, Hindernissen ausweichen ---- */
     // Haengt gleich etwas ueber dem Ninja? Dann bleibt er unten, auch wenn frueh gerollt wurde.
     overhead() { return this.items.some(o => o.kind === 'high' && !o.hit && o.x - this.bodyX < 175 && o.x - this.bodyX > -60); }
+    // Naechste Sorte ziehen: erst wenn alle drei dran waren, geht es von vorn los, nie zweimal dieselbe hintereinander
+    pickProp(kind) {
+      const n = this.props ? this.props[kind].length : 1; let bag = this.propBag[kind];
+      if (!bag || !bag.length) { bag = this.propBag[kind] = Phaser.Utils.Array.Shuffle(Array.from({ length: n }, (_, i) => i)); if (n > 1 && bag[0] === this.lastProp[kind]) bag.push(bag.shift()); }
+      return this.lastProp[kind] = bag.shift();
+    }
+    // Abfolge der Hindernisse: gemischt, aber nie zweimal dasselbe Muster; jede Laufphase beginnt mit einem Hindernis
+    nextStep(prev) {
+      if (!this.steps || !this.steps.length) this.steps = this.runNo > 2 ? Phaser.Utils.Array.Shuffle(['low', 'high', this.pace > 200 ? 'pair' : 'low', 'high', 'salto']) : ['low', 'high', 'salto', 'low', 'high'];
+      const same = k => (k === 'pair' ? 'low' : k) === (prev === 'pair' ? 'low' : prev);
+      let i = this.steps.findIndex(k => !same(k) && !(k === 'salto' && !prev)); if (i < 0) return prev === 'low' || prev === 'pair' ? 'high' : 'low';
+      return this.steps.splice(i, 1)[0];
+    }
     planRun(ms) {
-      const v = this.pace || 215, len = ms / 1000, startX = W + 40; this.clearItems(); let s = .15; const last = len - (startX - this.nx) / v - .25;
-      const star = (sec, y) => { const o = this.add.image(startX + sec * v, y, 'star').setScale(1 / D).setDepth(24); o.kind = 'star'; o.y0 = y; this.items.push(o); };
-      const low = sec => { const o = this.add.image(startX + sec * v, GROUND + 5 - (this.mode === 'ground' ? 0 : 26), 'ob_lo').setOrigin(.5, .83).setScale(1.02 / D).setDepth(17); o.kind = 'low'; o.y0 = o.y; this.items.push(o); };
-      const high = sec => { const x = startX + sec * v, bottom = GROUND - 80, rope = this.add.tileSprite(x, 0, 6, bottom - 72, 'rope').setOrigin(.5, 0).setTileScale(1 / D).setDepth(16), o = this.add.image(x, bottom - 90, 'ob_hi').setOrigin(.5, 0).setScale(.95 / D).setDepth(17); o.kind = 'high'; o.y0 = o.y; o.rope = rope; this.items.push(o); };
-      let n = this.runNo = (this.runNo || 0) + 1;
-      while (s < last) {
-        const k = n++ % 3;
-        if (k === 1) { low(s + .35); [-.2, 0, .2].forEach((d, i) => star(s + .35 + d, GROUND - (i === 1 ? 108 : 90))); s += 1.3; }
-        else if (k === 2) { high(s + .35); [-.17, .02, .21].forEach(d => star(s + .35 + d, GROUND - 26)); s += 1.3; }
-        else { [0, .14, .28].forEach((d, i) => star(s + d, GROUND - (i === 1 ? 150 : 132))); s += .95; }          // hoch oben: nur mit Salto erreichbar
+      const v = this.pace || 215, len = ms / 1000, startX = W + 40, way = (startX - this.nx) / v + .2, lift = this.mode === 'ground' ? 0 : 26; this.clearItems(); this.runNo = (this.runNo || 0) + 1;
+      this.bumps = 0; this.cleanDone = false;
+      const add = (o, x) => { o.bx = x; o.ox = 0; o.spin = Math.random() * 6; this.items.push(o); return o; };
+      const star = (sec, up, owner) => { const o = add(this.add.image(startX + sec * v, GROUND - up, 'star').setScale(1 / D).setDepth(24), startX + sec * v); o.kind = 'star'; o.y0 = GROUND - up; o.owner = owner; };
+      const low = sec => {
+        const i = this.pickProp('lo'), q = this.props ? this.props.lo[i] : {}, base = GROUND + 5 - lift, x = startX + sec * v;
+        const o = add(this.add.image(x, base, 'ob_lo' + i).setOrigin(.5, .83).setScale(1.02 / D).setDepth(17), x); o.kind = 'low'; o.y0 = base; o.wob = q.wob && !calm;
+        // Rollendes kommt dem Ninja entgegen, trifft aber genau zur geplanten Zeit ein
+        if (q.roll) { o.roll = q.roll * 1.02; o.own = v > 200 ? 46 : 30; o.setOrigin(.5, 46 / 82); o.y0 = o.y = base - o.roll; o.bx = o.x = this.nx + (x - this.nx) * (v + o.own) / v; }
+        return o;
+      };
+      const high = sec => {
+        const i = this.pickProp('hi'), q = this.props ? this.props.hi[i] : {}, x = startX + sec * v, len = GROUND - 170;
+        const o = add(this.add.image(x, len, 'ob_hi' + i).setOrigin(.5, q.free ? .5 : 6 / 102).setScale(.95 / D).setDepth(17), x); o.kind = 'high'; o.y0 = len; o.free = !!q.free; o.len = len;
+        if (o.free) o.y0 = o.y = len + 45; else o.rope = this.add.tileSprite(x, -4, q.rope === 'thin' ? 4 : q.rope === 'chain' || q.rope === 'vine' ? 8 : 6, len + 6, q.rope || 'rope').setOrigin(.5, 0).setTileScale(1 / D).setDepth(16);
+        return o;
+      };
+      let s = .1, k = '';
+      while (true) {
+        k = this.nextStep(k); const end = k === 'salto' ? .32 : k === 'pair' ? .8 : .68;
+        if (way + s + end + .12 > len) { if (this.steps) this.steps.unshift(k); break; }
+        // Die Sterne haengen so, dass man sie nur mit der passenden Bewegung bekommt
+        if (k === 'low') { const o = low(s + .35); [-.18, .02, .22].forEach((d, i) => star(s + .35 + d, i === 1 ? 138 : 121, o)); s += 1.3; }
+        else if (k === 'pair') { const o = low(s + .33), p = low(s + .33 + 58 / v); [-.12, .12, .36].forEach((d, i) => star(s + .35 + d, i === 1 ? 138 : 121, i < 2 ? o : p)); s += 1.45; }
+        else if (k === 'high') { const o = high(s + .35); [.1, .25, .4].forEach(d => star(s + .35 + d, 26, o)); s += 1.35; }
+        else { [0, .14, .28].forEach((d, i) => star(s + d, i === 1 ? 210 : 206)); s += 1.05; }                       // ganz oben: nur mit Salto erreichbar
+        s += Math.random() * .12;
       }
     }
-    clearItems() { this.items.forEach(o => { if (o.rope) o.rope.destroy(); o.destroy(); }); this.items = []; }
+    clearItems() { this.items.forEach(o => { if (o.rope) o.rope.destroy(); this.tweens.killTweensOf(o); o.destroy(); }); this.items = []; }
+    dropItem(o) { this.items.splice(this.items.indexOf(o), 1); if (o.rope) o.rope.destroy(); this.tweens.killTweensOf(o); o.destroy(); }
+    // Pendeln, Schweben, Rollen und Wackeln. Der Anstoss kommt als Schwung obendrauf.
+    moveItem(o, dt) {
+      if (o.kind === 'star') { if (!o.lost) { o.y = o.y0 + Math.sin(this.t * 5 + o.bx * .02) * 3; o.setScale(.5 * Math.cos(Math.sin(this.t * 3 + o.bx * .01) * .5), .5); } }
+      else if (o.kind === 'high') {
+        let a = calm ? 0 : Math.sin(this.t * 2.3 + o.spin) * .045; if (o.hit) { o.hitT += dt; a -= .36 * Math.sin(o.hitT * 9) * Math.exp(-o.hitT * 2.4); }
+        if (o.free) { o.rotation = -a * 1.6; if (!calm) o.y = o.y0 + Math.sin(this.t * 2.6 + o.spin) * 3; }
+        else { o.ox = -Math.sin(a) * o.len; o.y = Math.cos(a) * o.len; o.rotation = o.rope.rotation = a; }
+      } else if (!o.hit) {
+        if (o.roll) o.rotation -= (this.speed > 20 ? this.speed * .35 + o.own : 0) * dt / o.roll;
+        if (o.wob) { const w = Math.sin(this.t * 7 + o.spin) * .04; o.setScale(1.02 / D * (1 - w), 1.02 / D * (1 + w)); }
+      }
+      o.x = o.bx + o.ox; if (o.rope) o.rope.x = o.bx;
+    }
+    bumpItem(o) {
+      o.hit = true; o.hitT = 0; this.bumps = (this.bumps || 0) + 1;
+      if (o.kind === 'high') { if (o.free) this.tweens.add({ targets: o, ox: 46, duration: 200, yoyo: true, ease: 'Sine.out' }); }
+      else this.tweens.add({ targets: o, y: GROUND - 90, ox: 70, angle: '+=220', alpha: 0, duration: 480 });
+      // Die Sterne an diesem Hindernis purzeln weg (schon gesammelte bleiben)
+      this.items.filter(q => q.owner === o && !q.lost).forEach((q, i) => { q.lost = true; this.tweens.add({ targets: q, ox: 50 + i * 34, angle: 300, duration: 620 }); this.tweens.add({ targets: q, y: q.y - 60 - i * 12, duration: 240, ease: 'Quad.out', onComplete: () => q.scene && this.tweens.add({ targets: q, y: GROUND + 20, alpha: 0, duration: 380, ease: 'Quad.in' }) }); });
+      this.mood('hurt'); this.speed = 60; this.shake(90, .006); this.impact(o.x - 8, o.kind === 'low' ? GROUND - 26 : GROUND - 104); this.time.delayedCall(420, () => { if (/run|duck|roll/.test(this.st)) this.mood('fight'); }); if (this.onBump) this.onBump();
+    }
     runItems(dt) {
       for (const o of this.items.slice()) {
-        o.x -= this.speed * dt; if (o.rope) o.rope.x = o.x;
-        if (o.kind === 'star') { o.y = o.y0 + Math.sin(this.t * 5 + o.x * .02) * 3; o.setScale(.5 * Math.cos(Math.sin(this.t * 3 + o.x * .01) * .5), .5); }
+        o.bx -= (this.speed + (o.own && !o.hit && this.speed > 20 ? o.own * this.speed / (this.pace || 215) : 0)) * dt; this.moveItem(o, dt);
         const small = this.st === 'roll' || this.st === 'duck', nx = this.bodyX, dx = Math.abs(o.x - nx), mid = GROUND + this.jy - (small ? 28 : 54);
-        if (o.kind === 'star' && dx < 28 && Math.abs(o.y - mid) < (small ? 36 : 52)) { this.pStar.explode(5, o.x, o.y); this.items.splice(this.items.indexOf(o), 1); o.destroy(); if (this.onStar) this.onStar(); continue; }
+        if (o.kind === 'star' && !o.lost && dx < 28 && Math.abs(o.y - mid) < (small ? 36 : 52)) { this.pStar.explode(5, o.x, o.y); this.dropItem(o); if (this.onStar) this.onStar(); continue; }
         // kurz vorher den passenden Knopf aufleuchten lassen (nur bei den ersten Hindernissen)
         if (o.kind !== 'star' && !o.cued && o.x - nx < 165) { o.cued = true; this.cues = (this.cues || 0) + 1; if (this.cues <= calmTip && this.onCue) this.onCue(o.kind); }
         const bump = o.kind === 'low' ? dx < 18 && this.jy > -12 : o.kind === 'high' ? dx < 20 && !(small && this.jy > -58) : false;
-        if (bump && !o.hit) { o.hit = true; if (o.rope) { this.tweens.add({ targets: o, x: '+=46', angle: -28, duration: 200, yoyo: true }); } else this.tweens.add({ targets: o, y: GROUND - 90, x: '+=70', angle: 220, alpha: 0, duration: 480 }); this.mood('hurt'); this.speed = 60; this.shake(90, .006); this.impact(o.x - 8, o.kind === 'low' ? GROUND - 26 : GROUND - 104); this.time.delayedCall(420, () => { if (/run|duck|roll/.test(this.st)) this.mood('fight'); }); if (this.onBump) this.onBump(); }
-        if (o.x < -60) { this.items.splice(this.items.indexOf(o), 1); if (o.rope) o.rope.destroy(); o.destroy(); }
+        if (bump && !o.hit) this.bumpItem(o);
+        if (o.kind !== 'star' && !o.passed && o.x < nx - 30) { o.passed = true; if (!this.bumps && !this.cleanDone && !this.items.some(q => q.kind !== 'star' && !q.passed)) { this.cleanDone = true; if (this.onClean) this.onClean(); } }
+        if (o.x < -70 || (o.lost && o.alpha < .02)) this.dropItem(o);
       }
     }
   }
@@ -1555,6 +1749,7 @@ const Stage = (() => {
     item: later(kind => { const key = { '💣': 'bomb', '🛡️': 'shieldicon', '⏳': 'hourglass' }[kind]; if (!key) return; const o = sc.add.image(sc.nx + 20, GROUND - 120, key).setDepth(33).setScale(.1); sc.tweens.add({ targets: o, scale: 1.1, duration: 200, ease: 'Back.out' }); if (key === 'bomb') sc.tweens.add({ targets: o, x: sc.foeX(), angle: 360, delay: 210, duration: 270, onComplete: () => { o.destroy(); sc.impact(sc.foeX(), GROUND - 50, true); sc.pPuff.explode(12, sc.foeX(), GROUND - 40); } }); else sc.tweens.add({ targets: o, alpha: 0, y: '-=26', delay: 420, duration: 260, onComplete: () => o.destroy() }); }),
     pause: later(on => { sc.paused = !!on; if (on) { sc.tweens.pauseAll(); sc.time.paused = true; } else { sc.tweens.resumeAll(); sc.time.paused = false; } }),
     sleep(on) { if (game && ready) on ? game.loop.sleep() : game.loop.wake(); },
+    cheerRun: later(txt => sc.label(Math.max(sc.nx + 60, W * .42), GROUND - 158, txt, '#ffe26b', 24)),
     on(k, f) { later(() => { sc[k] = f; })(); },
     // Position ueber den Koepfen fuer die Sprechblasen (Anteil der Szenenbreite)
     heads: () => ready ? { ninja: sc.nx / W, foe: sc.foeX() / W } : { ninja: .22, foe: .78 },
@@ -1770,6 +1965,7 @@ const Sound = (() => {
     wheel: () => { let t = 0, g = .045; while (t < 2.9) { d1('wood', t, .7, 1.1); t += g; g *= 1.085; } },
     jump: () => { whoosh(0, .16, 500, 1700, .2, 2.4); sweep(0, .13, 330, 660, .11); }, roll: () => { whoosh(0, .3, 1300, 320, .3, 2); d1('shake', .1, .9, .7); d1('shake', .22, .8, .7); },
     whirl: () => { dip(.7, .6); [0, .11, .22, .33].forEach((t, i) => whoosh(.19 + t, .17, 700 + i * 260, 3600 + i * 600, .34)); }, bump: () => { d1('tom', 0, .9, .8); sweep(0, .16, 240, 120, .14, 'triangle'); },
+    clean: () => { [1, 3, 5, 8].forEach((d, i) => n1('glock', inKey(d, 1), i * .075, .5, .5, .25)); },
     star: () => { const t = ac.currentTime; starRun = t - starAt < 1.3 ? Math.min(starRun + 1, 9) : 0; starAt = t; const d = [1, 2, 3, 5, 6, 8, 9, 10, 12, 13][starRun]; n1('glock', inKey(d, 1), 0, .42, .4, .25); },
     worldclear: () => { dip(.12, 2.1); [[1, 0], [1, .14], [1, .28], [3, .42], [5, .7], [8, .98]].forEach(([d, t], i, a) => { n1('brass', inKey(d, -1) + (0), t, .95, i === a.length - 1 ? 1.1 : .15, .4); n1('glock', inKey(d, 0), t, .4); }); [3, 5].forEach(d => n1('brass', inKey(d, 0), .98, .6, 1.1, .4)); d1('cym', .98, 1, 1, .4); d1('low', .98, 1); },
     gameover: () => { dip(.1, 2.4); [8, 7, 6, 5].forEach((d, i) => n1('reed', inKey(d, -1), i * .28, .9, i === 3 ? 1 : .24, .4)); d1('low', 1.1, .8, .8, .4); },
@@ -1843,7 +2039,7 @@ const Sound = (() => {
             halfQuestion: (n) => `Die Hälfte von ${n} = ?`, doubleQuestion: (n) => `Das Doppelte von ${n} = ?`,
             waveLabel: (w, wave) => `${w} - Welle ${wave}/10`,
             comboPhrases: ["Ich bin nicht zu stoppen!", "Zu einfach!", "Weiter so!", "Das war stark!", "Nächster bitte!"],
-            nextBtn: "Weiter ➡️", promotionStartBtn: "Los geht's! ⚔️", battleLabel: "⚔️ Kampf!", jumpLabel: "Springen", jumpHint: "2× tippen: Salto", rollLabel: "Rollen", rollHint: "Halten: ducken", rightWas: "Richtig ist:", notQuite: n => `Leider falsch: ${n}.`, pauseHint: "Pause geht beim Laufen!",
+            nextBtn: "Weiter ➡️", promotionStartBtn: "Los geht's! ⚔️", battleLabel: "⚔️ Kampf!", jumpLabel: "Springen", jumpHint: "2× tippen: Salto", rollLabel: "Rollen", cleanRun: "Super Lauf! +5", rollHint: "Halten: ducken", rightWas: "Richtig ist:", notQuite: n => `Leider falsch: ${n}.`, pauseHint: "Pause geht beim Laufen!",
             storyBtn: "📖 Story", guardianStartBtn: "Als Wächter weiterspielen! 🛡️",
             finalPrepTitle: "Letzte Vorbereitung ⚔️", finalPrepBtn: "Weiter ➡️",
             finalPrepText: "Fürst Null wartet. Rüste dich jetzt aus - danach gibt es kein Zurück!",
@@ -1910,7 +2106,7 @@ const Sound = (() => {
             halfQuestion: (n) => `Half of ${n} = ?`, doubleQuestion: (n) => `Double of ${n} = ?`,
             waveLabel: (w, wave) => `${w} - Wave ${wave}/10`,
             comboPhrases: ["I can't be stopped!", "Too easy!", "Keep it up!", "That was strong!", "Next one, please!"],
-            nextBtn: "Next ➡️", promotionStartBtn: "Let's go! ⚔️", battleLabel: "⚔️ Battle!", jumpLabel: "Jump", jumpHint: "Tap twice: flip", rollLabel: "Roll", rollHint: "Hold: duck", rightWas: "The answer is:", notQuite: n => `Not quite: ${n}.`, pauseHint: "Pause while running!",
+            nextBtn: "Next ➡️", promotionStartBtn: "Let's go! ⚔️", battleLabel: "⚔️ Battle!", jumpLabel: "Jump", jumpHint: "Tap twice: flip", rollLabel: "Roll", cleanRun: "Great run! +5", rollHint: "Hold: duck", rightWas: "The answer is:", notQuite: n => `Not quite: ${n}.`, pauseHint: "Pause while running!",
             storyBtn: "📖 Story", guardianStartBtn: "Continue as Guardian! 🛡️",
             finalPrepTitle: "Final Preparation ⚔️", finalPrepBtn: "Continue ➡️",
             finalPrepText: "Lord Zero awaits. Gear up now - there is no going back!",
@@ -4087,6 +4283,8 @@ const Sound = (() => {
         // Musik startet mit der ersten Beruehrung (vorher erlaubt das kein Browser)
         ['pointerup', 'keydown'].forEach(e => document.addEventListener(e, () => { if (!isMuted) initAudio(); }, { capture: true }));
         document.addEventListener('pointerdown', ev => { const t = ev.target.closest && ev.target.closest('button, .shop-item'); if (!t || t.disabled || t.closest('#run-pad') || !audioCtx) return; playRetroSound(t.classList.contains('num-btn') ? 'key' : 'tap'); });
+        // Lauf ohne Anstossen: kleiner Bonus, aber weniger als eine richtige Antwort (10)
+        Stage.on('onClean', () => { score += 5; playRetroSound('clean'); updateUI(); Stage.cheerRun(T[currentLang].cleanRun); });
         Stage.on('onStar', () => { score += 1; playRetroSound('star'); updateUI(); });
         const busy = ev => !walkPhase || isPaused || (ev && ev.target.closest && ev.target.closest('#ui-bar'));
         const jump = ev => { if (busy(ev)) return; if (ev) ev.preventDefault(); playRetroSound('jump'); Stage.jump(); };
