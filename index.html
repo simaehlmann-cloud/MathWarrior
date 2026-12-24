@@ -215,7 +215,7 @@ input { font: 800 20px 'Grandstander', sans-serif; user-select: text; -webkit-us
                 <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Löse die Mathe-Aufgaben so schnell wie möglich, um anzugreifen. Ist der Timer abgelaufen oder deine Antwort falsch, schlägt das Monster zu!</p>
                 
                 <h3 style="color:#ffd32a; margin-bottom:5px;">⭐ Laufen, springen, rollen</h3>
-                <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Zwischen den Kämpfen läuft dein Ninja weiter. <strong style="color:white;">Springen</strong> hilft über Hindernisse, zweimal tippen macht einen Salto. <strong style="color:white;">Rollen</strong> bringt dich unter hängenden Hindernissen durch, gedrückt halten heißt ducken. In der Luft wird daraus eine Flugrolle. Jeder Stern gibt 1 Punkt. Läufst du ohne Anstoßen durch, bekommst du 5 Punkte extra. Anstoßen kostet kein Leben, aber die Sterne am Hindernis purzeln weg.</p>
+                <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Zwischen den Kämpfen läuft dein Ninja weiter. <strong style="color:white;">Springen</strong> hilft über Hindernisse, zweimal tippen macht einen Salto. <strong style="color:white;">Rollen</strong> bringt dich unter hängenden Hindernissen durch, gedrückt halten heißt ducken. In der Luft wird daraus eine Flugrolle. Jeder Stern gibt 1 Punkt. Läufst du ohne Anstoßen durch, bekommst du 5 Punkte extra. Anstoßen kostet kein Leben, aber die Sterne am Hindernis purzeln weg. Zweimal pro Welt gibt es einen <strong style="color:white;">Abenteuerlauf</strong>: Spring auf Plattformen, dort findest du Münzen und eine Truhe. Fällst du in eine Schlucht, wirst du wieder herausgeschleudert.</p>
                 
                 <h3 style="color:#ffd32a; margin-bottom:5px;">🛒 Der Shop & Items</h3>
                 <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Sammle Münzen durch richtige Antworten und besiegte Bosse. Im Shop kannst du neue Ninja-Outfits freischalten oder mächtige Items kaufen:</p>
@@ -251,7 +251,7 @@ input { font: 800 20px 'Grandstander', sans-serif; user-select: text; -webkit-us
                 <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Solve the math problems as fast as you can to attack. If the timer runs out or your answer is wrong, the monster strikes!</p>
                 
                 <h3 style="color:#ffd32a; margin-bottom:5px;">⭐ Run, jump, roll</h3>
-                <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Between fights your ninja keeps running. <strong style="color:white;">Jump</strong> over obstacles and tap twice for a flip. <strong style="color:white;">Roll</strong> under hanging obstacles, or hold to duck. In mid-air it becomes a flying roll. Each star gives 1 point. Get through without bumping into anything and you earn 5 extra points. Bumping never costs a life, but the stars at that obstacle tumble away.</p>
+                <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Between fights your ninja keeps running. <strong style="color:white;">Jump</strong> over obstacles and tap twice for a flip. <strong style="color:white;">Roll</strong> under hanging obstacles, or hold to duck. In mid-air it becomes a flying roll. Each star gives 1 point. Get through without bumping into anything and you earn 5 extra points. Bumping never costs a life, but the stars at that obstacle tumble away. Twice per world there is an <strong style="color:white;">adventure run</strong>: jump onto platforms to find coins and a chest. If you fall into a gap, you are tossed right back out.</p>
                 
                 <h3 style="color:#ffd32a; margin-bottom:5px;">🛒 Shop & Items</h3>
                 <p style="font-size: 14px; line-height: 1.4; margin-top:0;">Collect coins by giving correct answers and defeating bosses. You can unlock new ninja outfits or buy powerful items in the shop:</p>
@@ -1353,6 +1353,107 @@ const SCENERY = (() => {
   };
 })();
 </script>
+<!-- Bausteine fuer den Abenteuerlauf -->
+<script>
+/* =====================================================================
+   MathWarrior - Bausteine fuer den Abenteuerlauf
+   Plattformen, Schluchten und Sprunghilfen, fuer jede Welt eigens gezeichnet.
+   ===================================================================== */
+const JUMPART = (() => {
+  const INK = ART.INK, { form: f, fill, line, oval } = ART, PI = Math.PI;
+  /* ---- Zeichenhilfen (Canvas) ---- */
+  const rect = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const dot = (g, x, y, r, c, ry) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r, ry || r, 0, 0, 7); g.fill(); };
+  const strk = (g, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); };
+  const ln = (g, pts, c, w) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); strk(g, c, w); };
+  // Flaeche mit Kontur; inner malt beschnitten hinein
+  const shape = (g, make, c, inner, w = 4) => { g.beginPath(); make(); g.fillStyle = c; g.fill(); if (inner) { g.save(); g.clip(); inner(); g.restore(); g.beginPath(); make(); } strk(g, INK, w); };
+  const box = (g, x, y, w, h, r, c, inner, lw) => shape(g, () => g.roundRect(x, y, w, h, r), c, inner, lw);
+  // Decke, die in Zungen ueber die Kante haengt: Moos, Schnee, Zuckerguss, Schleim, Lava
+  const drip = (g, x0, x1, y, h, c, lit) => {
+    const n = Math.max(3, Math.round((x1 - x0) / 17)), s = (x1 - x0) / n;
+    shape(g, () => { g.moveTo(x0, y + 4); g.quadraticCurveTo(x0, y - 5, x0 + 8, y - 5); g.lineTo(x1 - 8, y - 5); g.quadraticCurveTo(x1, y - 5, x1, y + 4); for (let i = n; i > 0; i--) { const d = y + h * [.62, 1, .74, 1.15][i % 4], a = x0 + i * s, b = a - s; g.lineTo(a, d - 5); g.quadraticCurveTo(a, d + 3, (a + b) / 2, d + 3); g.quadraticCurveTo(b + 1.5, d + 3, b + 1.5, y + h * .3); g.lineTo(b, y + h * .3); } g.closePath(); }, c, () => rect(g, x0, y - 6, x1 - x0, 5, lit), 3.5);
+  };
+  const planks = (g, w, y, h, c, d) => box(g, 0, y, w, h, 4, c, () => { rect(g, 0, y + h - 4, w, 5, d); for (let x = 26; x < w - 8; x += 26) { rect(g, x, y, 3, h, d); dot(g, x - 5, y + 5, 1.6, INK); dot(g, x + 8, y + 5, 1.6, INK); } });
+
+  /* ---- Plattformen: Oberkante bei y = 0, x von 0 bis w ---- */
+  const PF = {
+    'Wald': (g, w) => { box(g, 0, 0, w, 25, 12, '#a8693d', () => { rect(g, 0, 15, w, 12, '#7c4a2a'); for (let x = 22; x < w - 30; x += 34) { ln(g, [[x, 12], [x + 15, 12]], '#5f3520', 2.5); ln(g, [[x + 10, 19], [x + 24, 19]], '#5f3520', 2.5); } }); shape(g, () => g.ellipse(w - 8, 12.5, 8, 12.5, 0, 0, 7), '#ecc58a', () => { g.beginPath(); g.ellipse(w - 8, 12.5, 4, 7, 0, 0, 7); strk(g, '#b07a45', 2.2); }, 3.5); drip(g, 7, w - 24, 0, 9, '#5da447', '#8ed65f'); },
+    'Strand': (g, w) => { box(g, 14, 10, w - 28, 12, 4, '#8f5f33', null, 3.5); planks(g, w, 0, 14, '#ecc58a', '#b98a4c'); [18, w - 28].forEach(x => { box(g, x, -3, 10, 27, 3, '#fff3dc', () => { for (let y = 0; y < 26; y += 6) ln(g, [[x - 1, y + 3], [x + 11, y - 1]], '#c9a878', 2); }, 3); }); },
+    'Süßigkeiten-Insel': (g, w) => { box(g, 0, 0, w, 26, 8, '#eab36c', () => { for (let x = -20; x < w + 20; x += 13) { ln(g, [[x, 28], [x + 28, 0]], '#c07f3e', 2.6); ln(g, [[x, 0], [x + 28, 28]], '#c07f3e', 2.6); } }); drip(g, 0, w, 0, 13, '#ff9cc8', '#ffd0e4'); for (let i = 0; i * 19 + 14 < w - 8; i++) ln(g, [[14 + i * 19, 1 + i % 2 * 3], [18 + i * 19, 3 - i % 2 * 3]], ['#f2452f', '#fff', '#46b7e8', '#ffc62e'][i % 4], 3); },
+    'Schloss': (g, w) => { box(g, 3, 2, w - 6, 25, 4, '#8d86b0', () => { rect(g, 0, 14, w, 2.5, '#5a5478'); for (let x = 20; x < w; x += 34) { rect(g, x, 2, 2.5, 13, '#5a5478'); rect(g, x + 17, 15, 2.5, 13, '#5a5478'); } rect(g, 0, 22, w, 6, '#6c6590'); }); box(g, 0, -4, w, 10, 4, '#e0355a', () => { rect(g, 0, 2, w, 5, '#b0203f'); }, 3.5); for (let x = 12; x < w - 6; x += 15) dot(g, x, 6.5, 2.6, '#ffc62e'); },
+    'Straße': (g, w) => { box(g, 8, 7, w - 16, 16, 2, '#e0453a', () => { rect(g, 0, 15, w, 9, '#b52f28'); for (let x = 22; x < w - 12; x += 24) dot(g, x, 14, 2.4, '#ffb8a8'); }, 3.5); box(g, 0, 18, w, 8, 3, '#e0453a', null, 3.5); box(g, 0, -1, w, 10, 3, '#ffc62e', () => { for (let x = -8; x < w; x += 20) shape(g, () => { g.moveTo(x, 10); g.lineTo(x + 9, -2); g.lineTo(x + 18, -2); g.lineTo(x + 9, 10); g.closePath(); }, INK, null, .1); }, 3.5); },
+    'Dino-Dschungel': (g, w) => { shape(g, () => { g.moveTo(2, 2); g.lineTo(w - 2, 2); g.lineTo(w - 9, 18); g.lineTo(w * .72, 27); g.lineTo(w * .5, 22); g.lineTo(w * .28, 29); g.lineTo(9, 18); g.closePath(); }, '#b08d62', () => { g.beginPath(); g.moveTo(0, 15); g.lineTo(w, 15); g.lineTo(w, 32); g.lineTo(0, 32); g.fillStyle = '#856543'; g.fill(); [[.2, 11], [.45, 14], [.7, 11], [.86, 9]].forEach(([k, y]) => dot(g, w * k, y, 4.5, '#cdae82', 3)); }); drip(g, 0, w, 0, 10, '#3fae5c', '#7de08f'); ln(g, [[24, 14], [22, 24], [26, 34]], INK, 6); ln(g, [[24, 14], [22, 24], [26, 34]], '#5dcf7a', 2.8); },
+    'Ritterburg': (g, w) => { planks(g, w, 0, 22, '#b87842', '#7c4a2a'); [12, w / 2 - 6, w - 24].forEach(x => box(g, x, -3, 12, 28, 2, '#6e7499', () => { rect(g, x + 7, -3, 6, 30, '#4c5278'); dot(g, x + 6, 4, 2, '#d5deea'); dot(g, x + 6, 17, 2, '#d5deea'); }, 3)); },
+    'Pirat': (g, w) => { shape(g, () => { g.moveTo(0, 2); g.lineTo(w, 2); g.quadraticCurveTo(w - 6, 26, w - 24, 28); g.lineTo(24, 28); g.quadraticCurveTo(6, 26, 0, 2); g.closePath(); }, '#a8693d', () => { rect(g, 0, 10, w, 6, '#fff3dc'); rect(g, 0, 21, w, 9, '#7c4a2a'); for (let x = 30; x < w - 20; x += 32) { dot(g, x, 13, 5.5, INK); dot(g, x, 13, 3.4, '#7fd6ff'); } }); box(g, -2, -4, w + 4, 9, 4, '#d9a066', () => rect(g, 0, 1, w, 5, '#b07a45'), 3.5); },
+    'Kanal': (g, w) => { box(g, 6, 0, w - 12, 24, 4, '#8b97a5', () => { rect(g, 0, 4, w, 4, '#c3cfda'); rect(g, 0, 16, w, 10, '#5c6672'); }); [0, w / 2 - 7, w - 14].forEach(x => box(g, x, -3, 14, 30, 3, '#a9b5c2', () => rect(g, x + 8, -3, 8, 32, '#717d8a'), 3.5)); drip(g, 22, w / 2 - 14, 0, 14, '#7fd046', '#c2f58a'); },
+    'Eis-Gebirge': (g, w) => { for (let i = 0, x = 14; x < w - 12; x += 19, i++) shape(g, () => { g.moveTo(x - 6, 17); g.lineTo(x + 6, 17); g.lineTo(x, 27 + [6, 1, 9, 3][i % 4]); g.closePath(); }, '#c9f0ff', null, 3); box(g, 0, 0, w, 21, 6, '#9fd8f7', () => { rect(g, 0, 14, w, 8, '#6cb8e4'); for (let x = 18; x < w; x += 44) { ln(g, [[x, 17], [x + 9, 7]], '#e8faff', 4); ln(g, [[x + 10, 17], [x + 15, 11]], '#e8faff', 3); } }); drip(g, 0, w, 0, 8, '#f7fcff', '#ffffff'); },
+    'Himmel': (g, w) => { const n = Math.round(w / 24), P = Array.from({ length: n + 1 }, (_, i) => [12 + i * (w - 24) / n, 13 + (i % 2) * 3, 13 + (i * 5 % 3) * 1.6]); P.forEach(([x, y, r]) => dot(g, x, y, r + 3.6, INK)); g.save(); P.forEach(([x, y, r]) => dot(g, x, y, r, '#c5def2')); P.forEach(([x, y, r]) => dot(g, x - 1, y - 3.5, r - 2.4, '#fff')); g.restore(); },
+    'Weltall': (g, w) => { [w * .22, w * .78].forEach(x => { shape(g, () => { g.moveTo(x - 9, 14); g.lineTo(x + 9, 14); g.lineTo(x, 33); g.closePath(); }, '#5ce8ff', () => { g.beginPath(); g.moveTo(x - 4, 12); g.lineTo(x + 4, 12); g.lineTo(x, 25); g.fillStyle = '#fff'; g.fill(); }, 3); }); box(g, 0, 0, w, 17, 8, '#c7d0e4', () => { rect(g, 0, 10, w, 8, '#8791b3'); rect(g, 0, 1, w, 3, '#fff'); }); for (let i = 0, x = 16; x < w - 10; x += 20, i++) { dot(g, x, 9, 4.6, INK); dot(g, x, 9, 3, ['#ffc62e', '#46e08a', '#ff6a8a', '#5cc8ff'][i % 4]); } },
+    'Tiefsee': (g, w) => { for (let x = 20; x < w - 14; x += 27) { ln(g, [[x, 18], [x - 3, 31]], INK, 11); ln(g, [[x, 18], [x - 3, 31]], '#e86a88', 5.5); } box(g, 0, 0, w, 23, 11, '#ff8fa3', () => { rect(g, 0, 14, w, 10, '#e0607c'); for (let x = 14; x < w; x += 23) { dot(g, x, 15, 3.4, '#b8405f'); dot(g, x + 11, 19, 2.2, '#b8405f'); } }); drip(g, 6, w - 6, 0, 7, '#fbeab8', '#fffbe6'); shape(g, () => { g.moveTo(w - 42, -4); g.quadraticCurveTo(w - 40, -18, w - 30, -18); g.quadraticCurveTo(w - 20, -18, w - 18, -4); g.closePath(); }, '#c79bff', () => { [-36, -30, -24].forEach(d => ln(g, [[w + d, -16], [w + d, -4]], '#9266d6', 2)); }, 3); },
+    'Vulkan': (g, w) => { shape(g, () => { g.moveTo(1, 1); g.lineTo(w - 1, 1); g.lineTo(w - 10, 17); g.lineTo(w * .8, 20); g.lineTo(w * .7, 31); g.lineTo(w * .52, 21); g.lineTo(w * .34, 29); g.lineTo(w * .2, 19); g.lineTo(8, 17); g.closePath(); }, '#6d5a96', () => { rect(g, 0, 15, w, 20, '#43365f'); ln(g, [[w * .3, 8], [w * .38, 15], [w * .36, 26]], '#ff7a2e', 4); ln(g, [[w * .66, 8], [w * .62, 15], [w * .7, 24]], '#ff7a2e', 4); }); drip(g, 0, w, 0, 9, '#ff7a2e', '#ffd45c'); },
+    'Drache': (g, w) => { box(g, 0, 0, w, 25, 6, '#ffc62e', () => { rect(g, 0, 17, w, 9, '#e0912a'); for (let r = 0; r < 2; r++) for (let x = -8 + r * 8; x < w + 8; x += 16) { g.beginPath(); g.arc(x, 6 + r * 8, 8, .2, PI - .2); strk(g, '#b8701c', 2.4); } }); box(g, -2, -4, w + 4, 9, 4, '#ffe26b', () => rect(g, 0, 1, w, 5, '#f0ab2a'), 3.5); [w * .5, w * .16, w * .84].forEach((x, i) => shape(g, () => { g.moveTo(x, 6); g.lineTo(x + 7, 13); g.lineTo(x, 21); g.lineTo(x - 7, 13); g.closePath(); }, i ? '#3fd0c0' : '#e0355a', () => rect(g, x - 5, 6, 5, 7, 'rgba(255,255,255,.55)'), 3)); }
+  };
+  // Leinwand mit Rand: links 8, oben 22 (fuer Moos, Muscheln ...)
+  const platform = (name, w) => { const [cv, g] = SCENERY.canvas(w + 16, 60); g.translate(8, 22); (PF[name] || PF['Wald'])(g, w); return cv; };
+
+  /* ---- Schluchten ----  wand = Rand, tief = Verlauf, nass = Fluessigkeit [Farbe, Licht] */
+  const GAP = {
+    'Wald': { wand: '#8f5f33', kante: '#5fb24a', tief: ['#3a5f7a', '#17365c'], nass: ['#3fa3e0', '#c9f0ff'] },
+    'Strand': { wand: '#c08a45', kante: '#ffe7ab', tief: ['#2a86a8', '#125074'], nass: ['#2fb8d8', '#e2fbff'] },
+    'Süßigkeiten-Insel': { wand: '#a8683a', kante: '#ffb8d6', tief: ['#7c4a2a', '#4a2a20'], nass: ['#8a4e2c', '#d99a66'] },
+    'Schloss': { wand: '#4c476c', kante: '#5f9470', tief: ['#2a2648', '#141030'], nass: ['#4f8f6a', '#a5e8b0'] },
+    'Straße': { wand: '#7c5a3c', kante: '#b8bccc', tief: ['#5a4030', '#2a1d1c'], bau: true },
+    'Dino-Dschungel': { wand: '#7c5530', kante: '#86d35c', tief: ['#3c5a34', '#1c3324'], nass: ['#6f9c3a', '#cdf07a'] },
+    'Ritterburg': { wand: '#8f8270', kante: '#7cbf52', tief: ['#3a5478', '#1a2c50'], nass: ['#3d8fd0', '#c4ebff'] },
+    'Pirat': { wand: '#7c4a2a', kante: '#cf9a5e', tief: ['#1f6a94', '#0f3a62'], nass: ['#2a9ad0', '#dff8ff'] },
+    'Kanal': { wand: '#4a555c', kante: '#97a5a8', tief: ['#26382c', '#101c16'], nass: ['#6fc43a', '#d6ff9c'] },
+    'Eis-Gebirge': { wand: '#8cc4e8', kante: '#ffffff', tief: ['#3f8ec4', '#173f78'], nass: ['#4ab4ea', '#f0fcff'] },
+    'Himmel': { wand: '#cfe5f6', kante: '#ffffff', tief: ['#5cb8f0', '#2f7fd0'], himmel: true },
+    'Weltall': { wand: '#5a4f8c', kante: '#c4bce8', tief: ['#2a1656', '#07051c'], loch: ['#a678f0', '#5ce8ff'] },
+    'Tiefsee': { wand: '#9a7f4c', kante: '#fbeab8', tief: ['#0d3f74', '#04182f'], loch: ['#3fa0d8', '#c9f3ff'] },
+    'Vulkan': { wand: '#321c2a', kante: '#855660', tief: ['#7a1a1a', '#3a0a14'], nass: ['#ff6a2a', '#ffe26b'] },
+    'Drache': { wand: '#543242', kante: '#b88074', tief: ['#8a2a14', '#3a0f1c'], nass: ['#ff8a2e', '#fff0a0'] }
+  };
+  // Leinwand: Rand 12 links/rechts, y = 0 ist zwei Einheiten ueber der Bodenkante
+  const gap = (name, w) => {
+    const o = GAP[name] || GAP['Wald'], [cv, g] = SCENERY.canvas(w + 24, 64), gr = g.createLinearGradient(0, 0, 0, 62); gr.addColorStop(0, o.tief[0]); gr.addColorStop(1, o.tief[1]);
+    g.translate(12, 0); g.fillStyle = gr; g.fillRect(0, 2, w, 62);
+    if (o.bau) { for (let y = 13; y < 62; y += 13) ln(g, [[6, y], [w - 6, y + 3]], '#7c5a3c', 3); shape(g, () => { g.moveTo(w * .5, 5); g.lineTo(w * .5 + 8, 28); g.lineTo(w * .5 - 8, 28); g.closePath(); }, '#ff8a2e', () => rect(g, 0, 14, w, 6, '#fff'), 3); box(g, w * .5 - 14, 26, 28, 6, 2, '#ff8a2e', null, 3); rect(g, 0, 33, w, 32, '#3a2822'); }
+    if (o.himmel) { [[.3, 18, 11], [.56, 27, 13], [.74, 16, 8]].forEach(([k, y, r]) => { dot(g, w * k, y, r, 'rgba(255,255,255,.75)', r * .55); dot(g, w * k + 8, y + 4, r * .8, 'rgba(255,255,255,.75)', r * .4); }); }
+    if (o.loch) { for (let i = 0; i < 26; i++) dot(g, (i * 37 % 100) / 100 * w, 8 + (i * 23 % 52), .8 + i % 3 * .5, 'rgba(255,255,255,.75)'); for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(w / 2, 20, w * (.38 - i * .08), 12.5 - i * 2.8, 0, i * 1.5, i * 1.5 + 4.6); strk(g, i % 2 ? o.loch[1] : o.loch[0], 4 - i * .5); } }
+    // Waende mit ueberhaengender Kante
+    [1, -1].forEach(s => { g.save(); if (s < 0) { g.translate(w, 0); g.scale(-1, 1); }
+      g.beginPath(); g.moveTo(-2, 3); g.lineTo(5, 3); g.quadraticCurveTo(10, 12, 7, 22); g.lineTo(11, 36); g.lineTo(7, 48); g.lineTo(10, 64); g.lineTo(-2, 64); g.closePath(); g.fillStyle = o.wand; g.fill(); ln(g, [[5, 5], [9, 13], [7, 22], [11, 36], [7, 48], [10, 66]], INK, 3.6);
+      shape(g, () => { g.moveTo(-10, 2); g.lineTo(6, 2); g.quadraticCurveTo(13, 3, 12, 9); g.quadraticCurveTo(10, 15, 3, 13); g.lineTo(-10, 12); }, o.kante, null, 3.4); rect(g, -13, 3.8, 6, 7.4, o.kante); g.restore(); });
+    return cv;
+  };
+  // Kachel (32 breit) mit Wellenkamm, laeuft in der Schlucht langsam durch
+  const fluid = name => { const o = GAP[name] || GAP['Wald']; const [cv, g] = SCENERY.canvas(32, 36); const wave = (y, c, h) => { g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= 32; x += 2) g.lineTo(x, y + 2.4 * Math.sin(x / 32 * 2 * PI)); if (h) { g.lineTo(32, 36); g.lineTo(0, 36); g.closePath(); g.fillStyle = c; g.fill(); } else { g.lineCap = 'butt'; g.strokeStyle = c; g.lineWidth = 3; g.stroke(); } }; wave(4, o.nass[0], true); wave(5, o.nass[1]); g.globalAlpha = .4; dot(g, 9, 19, 5, o.nass[1], 1.8); dot(g, 24, 28, 4, o.nass[1], 1.5); return cv; };
+  const wet = name => !!(GAP[name] || GAP['Wald']).nass;
+  const splash = name => { const o = GAP[name] || GAP['Wald'], c = o.nass ? o.nass[1] : o.loch ? o.loch[1] : o.himmel ? '#ffffff' : '#d9b48a'; return parseInt(c.slice(1), 16); };
+
+  /* ---- Sprunghilfen (SVG, 84 x 62, steht auf y = 56) ---- */
+  const mush = (c, d, l) => () => f('M30 56C32 46 32 38 30 32H54C52 38 52 46 54 56Z', '#fff3dc', fill('M44 28H60V60H46Z', '#e0c9a0')) + f('M4 34C4 8 80 8 80 34C80 42 4 42 4 34Z', c, fill('M46 8H84V44H40C56 36 60 22 46 8Z', d) + oval(22, 26, 7, 5, l) + oval(44, 19, 8, 5, l) + oval(65, 29, 6, 4.5, l));
+  const jelly = () => f('M8 56C8 34 14 16 42 16C70 16 76 34 76 56Z', '#ff6a8a', fill('M50 12H80V60H54C62 42 60 26 50 12Z', '#d93a66') + line('M20 46C20 34 24 26 34 23', 5, '#ffc4d2')) + f('M2 50H82V57H2Z', '#fff') + f('M30 18C30 8 54 8 54 18C50 23 34 23 30 18Z', '#fff', '', 3.5);
+  const cushion = (c, d) => () => f('M8 24C20 16 64 16 76 24C82 34 82 46 76 54C62 60 22 60 8 54C2 46 2 34 8 24Z', c, fill('M0 42C24 50 60 50 84 42V64H0Z', d) + line('M20 30C30 26 44 25 54 26', 4, 'rgba(255,255,255,.6)')) + [[8, 24], [76, 24], [8, 54], [76, 54]].map(p => f(`M${p[0] - 5} ${p[1]}A5 5 0 1 1 ${p[0] + 5} ${p[1]}A5 5 0 1 1 ${p[0] - 5} ${p[1]}Z`, '#ffc62e', '', 3)).join('');
+  const tramp = (c, l) => () => line('M16 26L10 55M68 26L74 55M34 30L30 55M50 30L54 55', 8) + line('M16 26L10 55M68 26L74 55M34 30L30 55M50 30L54 55', 3, '#c3cfe4') + f('M4 24C4 12 80 12 80 24C80 36 4 36 4 24Z', c) + f('M16 23C16 16 68 16 68 23C68 30 16 30 16 23Z', INK, oval(38, 21, 18, 3, l, .55), 2.5);
+  const drum = () => f('M10 22H74L68 56H16Z', '#c4243c', fill('M48 18H80V60H44Z', '#93162c') + line('M12 24L26 56L40 24L54 56L70 24', 3.5, '#ffc62e')) + f('M6 22C6 11 78 11 78 22C78 33 6 33 6 22Z', '#fff3dc', oval(36, 20, 18, 3.5, '#fff'));
+  const vent = (rock, dk, jet, lit) => () => f('M26 34C22 16 30 8 26 0C36 4 40 0 42 -4C46 2 52 2 58 0C54 10 62 18 58 34Z', jet, fill('M36 38C34 22 40 14 40 4C48 12 50 24 48 38Z', lit)) + f('M4 56C10 44 16 44 22 30C34 36 50 36 62 30C68 44 74 44 80 56Z', rock, fill('M48 28H84V60H52Z', dk) + oval(30, 46, 5, 3, dk));
+  const coil = (c, l) => () => line('M24 52L60 46L24 38L60 32L30 27', 9) + line('M24 52L60 46L24 38L60 32L30 27', 4, '#d5deea') + f('M14 50H70V57H14Z', '#8791b3', '', 3.5) + f('M8 16H76V27H8Z', c, fill('M8 16H76V20H8Z', l));
+  const nimbus = () => f('M14 56C0 56 0 38 14 38C14 24 32 20 40 28C48 18 68 24 68 38C84 38 84 56 70 56Z', '#fff', fill('M0 47H84V60H0Z', '#c5def2')) + f('M10 22H74V32H10Z', '#ffc62e', fill('M10 22H74V26H10Z', '#fff0b0')) + line('M28 36L56 40M28 46L56 42', 3.5, '#8c9bb8');
+  const SPRING = { 'Wald': mush('#f2452f', '#c4243c', '#fff'), 'Strand': tramp('#ffc62e', '#8fd6ff'), 'Süßigkeiten-Insel': jelly, 'Schloss': cushion('#a873e0', '#7a45b8'), 'Straße': tramp('#46b7e8', '#c9f0ff'), 'Dino-Dschungel': mush('#a873e0', '#7a45b8', '#ffe26b'), 'Ritterburg': drum, 'Pirat': tramp('#e0453a', '#ffd0c4'), 'Kanal': mush('#8fdc4a', '#5fae34', '#eaffb8'), 'Eis-Gebirge': vent('#9fc4e0', '#6a98c0', '#c9f0ff', '#ffffff'), 'Himmel': nimbus, 'Weltall': coil('#46e08a', '#c4ffdc'), 'Tiefsee': vent('#8a7aa8', '#5c4c80', '#a5ecff', '#ffffff'), 'Vulkan': vent('#5d5290', '#332c56', '#ff7a2e', '#ffe26b'), 'Drache': cushion('#e0355a', '#a01a3c') };
+  const spring = name => [92, 74, 4, 12, SPRING[name] || SPRING['Wald']];
+
+  /* ---- Schatztruhe ---- */
+  const body = f('M6 34H72V66H6Z', '#b87842', fill('M44 30H76V70H40Z', '#8a5230') + line('M6 50H72', 2.5, '#6b3f28')) + f('M12 34H21V66H12Z', '#ffc62e', '', 3) + f('M57 34H66V66H57Z', '#ffc62e', '', 3);
+  const lock = f('M31 30H47V47C47 52 31 52 31 47Z', '#ffe26b', `<circle cx="39" cy="38" r="3" fill="${INK}"/>` + line('M39 39V44', 3), 3.5);
+  const chest = [78, 74, 0, 4, () => body + f('M4 34V24C4 6 74 6 74 24V34Z', '#c98a4a', fill('M42 4H78V38H40Z', '#9a5f34') + line('M12 26C14 18 20 15 28 14', 4, '#ecc58a')) + f('M12 34V17C14 13 18 12 21 11V34Z', '#ffc62e', '', 3) + f('M57 34V11C60 12 64 14 66 17V34Z', '#ffc62e', '', 3) + lock];
+  const chestOpen = [78, 74, 0, 4, () => f('M4 22V10C6 -2 72 -2 74 10V22Z', '#7c4a2a', fill('M8 12H70V26H8Z', '#4a2a20')) + f('M8 36C10 24 20 26 24 22C30 14 42 14 48 21C56 20 68 24 70 36Z', '#ffd93b', oval(24, 29, 5, 4, '#fff3a8') + oval(42, 24, 5, 4, '#fff3a8') + oval(58, 30, 5, 4, '#fff3a8') + line('M14 34C18 30 24 32 28 35M34 34C38 28 46 30 50 35', 2.5, '#e0912a'), 3.5) + body + f('M31 34H47V44C47 49 31 49 31 44Z', '#ffe26b', '', 3)];
+
+  return { platform, gap, wet, fluid, splash, spring, chest, chestOpen };
+})();
+</script>
 <!-- Spielszene -->
 <script>/* =====================================================================
    MathWarrior - Spielszene (Phaser 4)
@@ -1379,6 +1480,7 @@ const Stage = (() => {
       if (!this.textures.exists('clouds')) this.textures.addCanvas('clouds', SCENERY.cloudsTexture());
       this.clouds = L('clouds', 22, 1).setAlpha(.9);
       this.lay = { far: L('far_Wald', 0, 2), mid: L('mid_Wald', 0, 3), near: L('near_Wald', 0, 5), bush: L('bush_Wald', 0, 7), ground: L('ground_Wald', GROUND - 26, 8), front: L('front_Wald', 0, 40) };
+      this.bits = [0, 1, 2].map(() => L('ground_Wald', GROUND - 26, 8).setVisible(false));
       this.rate = { far: .06, mid: .16, near: .42, bush: .78, ground: 1, front: 1.35 };
       this.rays = this.add.graphics().setDepth(6);
       this.dusk = this.add.rectangle(-16, -16, 10, 10, 0x3a0f5c, 1).setOrigin(0).setDepth(9).setAlpha(0);
@@ -1392,6 +1494,7 @@ const Stage = (() => {
       this.pPuff = burst('puff', { speed: { min: 20, max: 110 }, lifespan: 620, scale: { start: .9, end: 1.7 }, alpha: { start: .9, end: 0 } }).setDepth(22);
       this.pVoid = burst('puff', { speed: { min: 40, max: 170 }, lifespan: 800, scale: { start: 1, end: .1 }, tint: [0x8a5be0, 0x4a2a86, 0xc79bff], alpha: { start: 1, end: .2 } }).setDepth(22);
       this.pDust = burst('puff', { speedX: { min: -90, max: -30 }, speedY: { min: -40, max: -6 }, speed: null, lifespan: 420, scale: { start: .28, end: .7 }, alpha: { start: .75, end: 0 }, tint: 0xf4d3a0 }).setDepth(19);
+      this.pDrop = this.add.particles(0, 0, 'dot', { emitting: false, lifespan: 620, speedX: { min: -130, max: 130 }, speedY: { min: -330, max: -120 }, gravityY: 760, scale: { start: .8, end: .2 } }).setDepth(33);
       this.resize();
       this.scale.on('resize', () => this.resize());
       api._fit && api._fit(); ready = true; queue.splice(0).forEach(f => f());
@@ -1429,7 +1532,8 @@ const Stage = (() => {
       this.clearItems(); (this.actors || []).forEach(o => { if (o.scene) { this.tweens.killTweensOf(o); o.destroy(); } }); this.actors = []; this.foe = null;
       const c = SCENERY.cast(name), want = c.foes.map(k => 'foe_' + k).concat(c.boss === 'lord' ? 'lord' : 'foe_' + c.boss), pr = ART.props[name];
       (this.castKeys || []).filter(k => !want.includes(k) && this.textures.exists(k)).forEach(k => this.textures.remove(k));
-      this.castKeys = want; this.loading = Promise.all(want.filter(k => !this.textures.exists(k)).map(k => this.svgTexture(k, this.P[k], D)).concat(pr ? ['lo', 'hi'].flatMap(t => pr[t].map((q, i) => this.svgTexture('ob_' + t + i, q.art, D))) : []));
+      this.castKeys = want; this.loading = Promise.all(want.filter(k => !this.textures.exists(k)).map(k => this.svgTexture(k, this.P[k], D)).concat(this.svgTexture('spring', JUMPART.spring(name), D), this.textures.exists('chest') ? [] : [this.svgTexture('chest', JUMPART.chest, D), this.svgTexture('chest_open', JUMPART.chestOpen, D)]).concat(pr ? ['lo', 'hi'].flatMap(t => pr[t].map((q, i) => this.svgTexture('ob_' + t + i, q.art, D))) : []));
+      (this.partKeys || []).forEach(k => this.textures.exists(k) && this.textures.remove(k)); this.partKeys = []; this.castName = name;
       this.props = pr; this.lastProp = {}; this.propBag = {}; return this.loading;
     }
     paint(name) { const b = SCENERY.build(name); this.look = this.look || {}; this.look[name] = b; this.textures.addCanvas('sky_' + name, b.sky); for (const k in b.layers) this.textures.addCanvas(k + '_' + name, b.layers[k]); b.sky = b.layers = null; }
@@ -1473,7 +1577,7 @@ const Stage = (() => {
       this.bubble = this.add.graphics().setDepth(23).setVisible(false);
       this.bubble.fillStyle(0x7fdcff, .22).fillCircle(0, 0, 66).lineStyle(4, 0xc9f3ff, .95).strokeCircle(0, 0, 66).lineStyle(6, 0xffffff, .8).beginPath().arc(0, 0, 54, -2.6, -1.7).strokePath();
       this.pts = Array.from({ length: 8 }, (_, i) => ({ x: this.nx - i * 7, y: GROUND - 80, px: this.nx - i * 7, py: GROUND - 80 }));
-      this.st = 'idle'; this.stT = 0; this.rot = 0; this.tuck = 0; this.flip = 0; this.saltos = 0; this.vy = 0; this.jy = 0; this.mode = 'ground'; this.nin.setScale(.98);
+      this.st = 'idle'; this.stT = 0; this.rot = 0; this.tuck = 0; this.flip = 0; this.saltos = 0; this.vy = 0; this.jy = 0; this.floor = 0; this.on = null; this.fall = null; this.mode = 'ground'; this.nin.setScale(.98);
     }
     setSkin(i) { this.skin = i; this.b.armB.setTexture('arm' + i); this.b.armF.setTexture('arm' + i); this.b.legB.setTexture('leg' + i); this.b.legF.setTexture('leg' + i); this.b.body.setTexture('body' + i); this.mood(this.moodNow || 'fight'); }
     mood(m) { this.moodNow = m; this.b.head.setTexture(`head${this.skin}_${m}`); }
@@ -1486,7 +1590,7 @@ const Stage = (() => {
       if (this.st === 'idle' || this.st === 'cheer') { p.bob = S(t * 3.2) * 1.4; p.sy = 1 + S(t * 3.2) * .012; p.head = S(t * 3.2 + .6) * .03; p.lf = -.16; p.lb = .22; p.af = -.75 + S(t * 3.2) * .05; p.ab = .55; p.sw = -.85; }
       if (this.st === 'cheer') { p.af = -2.7 + S(t * 14) * .15; p.sw = -1.5; p.bob = -Math.abs(S(t * 7)) * 9; }
       if (this.st === 'run') { const w = t * 15; p.bob = -Math.abs(S(w)) * 5; p.lean = .2; p.lf = S(w) * 1.05; p.lb = -S(w) * 1.05; p.af = 1.25 + S(w) * .12; p.ab = 1.45 - S(w) * .12; p.sw = 2.75; p.head = -.12 + S(w * 2) * .03; }
-      if (this.jy < -1 && this.st === 'run') { p.lf = -.9; p.lb = .7; p.lean = .1 + this.vy * .0006; p.bob = 0; p.af = .9; p.ab = 1.1; }
+      if ((this.jy < this.floor - 1 || this.vy < 0) && this.st === 'run') { p.lf = -.9; p.lb = .7; p.lean = .1 + this.vy * .0006; p.bob = 0; p.af = .9; p.ab = 1.1; }
       if (this.st === 'roll') { p.lf = -2.15; p.lb = -1.85; p.af = -1.5; p.ab = -1.2; p.lean = .55; p.head = .35; p.sw = 2.2; }
       if (this.st === 'duck') { const w = t * 15; p.bob = 15; p.lean = .78; p.lf = -1.25 + S(w) * .4; p.lb = 1.05 + S(w) * .4; p.af = 1.5; p.ab = 1.7; p.sw = 2.95; p.head = -.4; }
       if (this.st === 'whirl') { p.af = -1.5; p.ab = 1.5; p.sw = -.02; p.lf = -.5; p.lb = .6; p.lean = .08; }
@@ -1507,13 +1611,13 @@ const Stage = (() => {
       b.sword.setPosition(sh[0] - S(q.af) * 28, sh[1] + Math.cos(q.af) * 28).setRotation(q.sw).setScale(.5 * .92);
       // Rolle und Salto drehen den ganzen Koerper um seine Mitte, der Wirbel spiegelt ihn schnell hin und her
       const curled = this.st === 'roll' || this.flip > 0; this.tuck += ((curled ? 1 : 0) - this.tuck) * Math.min(1, dt * 26);
-      if (this.st === 'roll') { this.rot += dt * 13.4; if (this.rot >= Math.PI * 2 && this.jy === 0) { this.rot = 0; this.state(this.duckHeld || this.overhead() ? 'duck' : this.after || 'run'); } }
+      if (this.st === 'roll') { this.rot += dt * 13.4; if (this.rot >= Math.PI * 2 && this.grounded()) { this.rot = 0; this.state(this.duckHeld || this.overhead() ? 'duck' : this.after || 'run'); } }
       else if (this.st === 'duck' && !this.duckHeld && !this.overhead()) this.state('run');
       else if (this.flip > 0) { const d = dt * 14.5; this.flip -= d; this.rot += d; if (this.flip <= 0) this.rot = 0; } else this.rot = 0;
       const th = this.rot, pv = 38 - 6 * this.tuck, k = .98 * (1 - .2 * this.tuck);
       this.nin.setRotation(th).setScale(k * (this.st === 'whirl' ? Math.cos(this.stT * 34) || .01 : 1), k * (this.st === 'duck' ? .76 : 1));
       this.nin.x = this.nx + q.x + (this.dash || 0) - pv * S(th); this.nin.y = GROUND + this.jy - pv + pv * Math.cos(th) + 5 * this.tuck; this.bodyX = this.nx + q.x + (this.dash || 0);
-      this.ninShadow.setPosition(this.bodyX, GROUND + 3).setScale((floaty ? .32 : .46) * Math.max(.5, 1 + this.jy / 160)).setAlpha(Math.max(.35, 1 + this.jy / 130));
+      const under = this.below(), rise = this.jy + under; this.ninShadow.setPosition(this.bodyX, GROUND + 3 - under - (under && floaty ? 26 : 0)).setDepth(under ? 17 : 11).setScale((floaty ? .32 : .46) * Math.max(.5, 1 + rise / 160)).setAlpha(this.overGap() ? 0 : Math.max(.35, 1 + rise / 130));
       this.bubble.setPosition(this.bodyX + 2, GROUND + this.jy - 56 + (floaty ? -30 : 0)); this.bubble.setScale(1 + S(t * 4) * .02);
       // Stirnband flattert als kleine Seil-Physik hinterher
       const lx = (b.head.x - 34 * Math.cos(b.head.rotation)) * this.nin.scaleX, ly = (b.head.y - 34) * this.nin.scaleY, hx = this.nin.x + lx * Math.cos(th) - ly * S(th), hy = this.nin.y + lx * S(th) + ly * Math.cos(th), P = this.pts, wind = -260 - this.speed * 2.6;
@@ -1566,11 +1670,56 @@ const Stage = (() => {
       if (this.paused) return;
       this.t += dt; this.speed += (this.targetSpeed - this.speed) * Math.min(1, dt * 5);
       const v = this.speed;
-      for (const k in this.lay) this.lay[k].tilePositionX += v * this.rate[k] * dt * D;
+      for (const k in this.lay) if (k !== 'ground') this.lay[k].tilePositionX += v * this.rate[k] * dt * D;
+      { const g = this.lay.ground; g.base = ((g.base || 0) + v * dt * D) % 1920; g.tilePositionX = g.base; }
       this.clouds.tilePositionX += (5 + v * .03) * dt * D;
-      if (this.hover) this.jy = this.hoverY; else if (this.jy < 0 || this.vy < 0) { const over = this.vy > 0 && this.items.some(o => o.kind === 'low' && !o.hit && o.x - this.bodyX < 100 && o.x - this.bodyX > -34); this.vy = over ? Math.min(this.vy + 420 * dt, 80) : this.vy + 1250 * dt; this.jy += this.vy * dt; if (this.jy >= 0) { this.jy = 0; this.vy = 0; this.saltos = 0; if (this.st === 'run' || this.st === 'roll') this.pDust.explode(5, this.nin.x, GROUND); } }
-      this.poseNinja(dt); this.poseFoe(dt); this.runItems(dt);
-      if (this.speed > 90 && this.st !== 'whirl' && this.jy === 0 && this.mode === 'ground' && (this.dustT = (this.dustT || 0) - dt) < 0) { this.dustT = .13; this.pDust.explode(1, this.nin.x - 14, GROUND + 2); }
+      this.move(dt);
+      this.poseNinja(dt); this.poseFoe(dt); this.runItems(dt); this.cutGround();
+      if (this.speed > 90 && this.st !== 'whirl' && this.grounded() && this.mode === 'ground' && (this.dustT = (this.dustT || 0) - dt) < 0) { this.dustT = .13; this.pDust.explode(1, this.nin.x - 14, GROUND + 2 + this.floor); }
+    }
+
+    /* ---- Springen, Landen, Fallen ----
+       jy = Hoehe ueber dem Boden (negativ = oben), floor = Hoehe, auf der der Ninja gerade steht */
+    grounded() { return this.vy === 0 && this.jy === this.floor && !this.fall; }
+    plats() { return this.items.filter(o => o.kind === 'plat' && this.bodyX > o.x - 9 && this.bodyX < o.x + o.w + 9); }
+    // Hoehe der Plattform, die unter dem Ninja liegt (fuer den Schatten)
+    below() { let h = 0; for (const o of this.items) if (o.kind === 'plat' && o.h > h && -this.jy >= o.h - 3 && this.bodyX > o.x - 9 && this.bodyX < o.x + o.w + 9) h = o.h; return h; }
+    overGap() { return this.items.find(o => o.kind === 'gap' && this.bodyX > o.x + 11 && this.bodyX < o.x + o.w - 11) || null; }
+    land(y, o) { this.jy = this.floor = y; this.vy = 0; this.on = o || null; this.saltos = 0; if (o) o.dip = 5; if (this.st === 'run' || this.st === 'roll') this.pDust.explode(5, this.nin.x, GROUND + y); }
+    move(dt) {
+      if (this.hover) { this.jy = this.hoverY; return; }
+      if (this.fall) return this.sink(dt);
+      if (this.on) {                                                         // steht auf einer Plattform
+        const o = this.on; if (!o.scene || this.bodyX < o.x - 9 || this.bodyX > o.x + o.w + 9) { this.on = null; this.floor = 0; this.vy = 30; } else { this.jy = this.floor = -o.h; return; }
+      }
+      if (this.jy < 0 || this.vy < 0) {
+        const down = this.vy > 0, over = down && this.items.some(o => o.kind === 'low' ? !o.hit && o.x - this.bodyX < 100 && o.x - this.bodyX > -34 : o.kind === 'gap' && !o.raft && this.jy > -70 && this.bodyX > o.x - 6 && this.bodyX < o.x + o.w - 8);
+        const was = this.jy; this.vy = over ? Math.min(this.vy + 420 * dt, 80) : this.vy + 1250 * dt; this.jy += this.vy * dt;
+        if (this.vy > 0) { const o = this.plats().filter(q => was <= -q.h + 5 && this.jy >= -q.h).sort((x, y) => y.h - x.h)[0]; if (o) return this.land(-o.h, o); }
+        if (this.jy >= 0 && this.vy >= 0) this.land(0);
+        this.brink = 0;
+      } else { const g = this.overGap(); if (!g) this.brink = 0; else if ((this.brink = (this.brink || 0) + dt) > .06) this.drop(g); }
+    }
+    // In die Schlucht gefallen: kurz eintauchen, dann wirft ihn eine Fontaene auf die andere Seite. Kostet kein Leben.
+    drop(o) {
+      this.fall = { o, t: 0 }; this.bumps = (this.bumps || 0) + 1; this.targetSpeed = 0; this.speed = 0; this.rot = 0; this.flip = 0; this.duckHeld = false; this.brink = 0; this.state('hurt', 'hurt'); if (this.onFall) this.onFall();
+    }
+    sink(dt) {
+      const f = this.fall, was = f.t; f.t += dt; this.stT = Math.min(this.stT, .3); this.jy = Math.min(1, f.t / .3) ** 2 * 62;
+      if (was < .16 && f.t >= .16) this.splash(12);
+      if (f.t > .62) {
+        const rest = f.o.x + f.o.w - this.bodyX + 26; this.fall = null; this.jy = 40; this.floor = 0; this.vy = -640; this.saltos = 1; this.state('run', 'happy'); this.flip = Math.PI * 2; this.splash(22); this.pPuff.explode(8, this.bodyX, GROUND);
+        this.targetSpeed = Math.max(this.pace, rest / .92); this.speed = this.targetSpeed; this.time.delayedCall(980, () => { if (this.targetSpeed > this.pace) this.targetSpeed = this.pace; if (this.st === 'run') this.mood('fight'); });
+      }
+    }
+    splash(n) { this.pDrop.setParticleTint(JUMPART.splash(this.castName)); this.pDrop.explode(n, this.bodyX, GROUND + 14); }
+    // Den Boden an Schluchten aussparen: er besteht dann aus bis zu vier Stuecken
+    cutGround() {
+      const gaps = this.items.filter(o => o.kind === 'gap' && o.x < W + 20 && o.x + o.w > -20).sort((a, b) => a.x - b.x); if (!gaps.length && !this.cut) return; this.cut = gaps.length > 0;
+      const L = this.lay.ground, x0 = -16, x1 = W + 16, set = (q, a, b) => { q.setVisible(b > a); if (b > a) { q.setPosition(a, L.y).setSize(b - a, 90); q.tilePositionX = L.base + (a - x0) * D; } };
+      let a = x0; gaps.slice(0, 3).forEach((o, i) => { set(this.bits[i], a, Math.min(x1, o.x)); a = Math.max(x0, o.x + o.w); });
+      for (let i = gaps.length; i < 3; i++) this.bits[i].setVisible(false);
+      L.setVisible(a < x1); if (a < x1) { L.setPosition(a, L.y).setSize(x1 - a, 90); L.tilePositionX = L.base + (a - x0) * D; }
     }
 
     /* ---- Laufphase: springen, Sterne sammeln, Hindernissen ausweichen ---- */
@@ -1589,9 +1738,10 @@ const Stage = (() => {
       let i = this.steps.findIndex(k => !same(k) && !(k === 'salto' && !prev)); if (i < 0) return prev === 'low' || prev === 'pair' ? 'high' : 'low';
       return this.steps.splice(i, 1)[0];
     }
-    planRun(ms) {
-      const v = this.pace || 215, len = ms / 1000, startX = W + 40, way = (startX - this.nx) / v + .2, lift = this.mode === 'ground' ? 0 : 26; this.clearItems(); this.runNo = (this.runNo || 0) + 1;
-      this.bumps = 0; this.cleanDone = false;
+    lift() { return this.mode === 'ground' ? 0 : 26; }
+    // Werkzeuge zum Aufstellen; alle Zeiten in Sekunden nach dem ersten sichtbaren Meter
+    kit() {
+      const v = this.pace || 215, startX = W + 40, lift = this.lift();
       const add = (o, x) => { o.bx = x; o.ox = 0; o.spin = Math.random() * 6; this.items.push(o); return o; };
       const star = (sec, up, owner) => { const o = add(this.add.image(startX + sec * v, GROUND - up, 'star').setScale(1 / D).setDepth(24), startX + sec * v); o.kind = 'star'; o.y0 = GROUND - up; o.owner = owner; };
       const low = sec => {
@@ -1607,6 +1757,44 @@ const Stage = (() => {
         if (o.free) o.y0 = o.y = len + 45; else o.rope = this.add.tileSprite(x, -4, q.rope === 'thin' ? 4 : q.rope === 'chain' || q.rope === 'vine' ? 8 : 6, len + 6, q.rope || 'rope').setOrigin(.5, 0).setTileScale(1 / D).setDepth(16);
         return o;
       };
+      const coin = (sec, up) => { const o = add(this.add.image(startX + sec * v, GROUND - up, 'coin').setScale(1 / D).setDepth(24), startX + sec * v); o.kind = 'coin'; o.y0 = GROUND - up; };
+      const own = (key, make) => { if (!this.textures.exists(key)) { this.textures.addCanvas(key, make()); this.partKeys.push(key); } return key; };
+      const plat = (sec, len, h, q = {}) => {
+        const w = Math.round(len * v), x = startX + sec * v, o = add(this.add.image(x, GROUND - h - lift, own('pf_' + w, () => JUMPART.platform(this.castName, w))).setOrigin(8 / (w + 16), 22 / 60).setScale(1 / D).setDepth(16), x);
+        return Object.assign(o, { kind: 'plat', w, h, h0: h }, q);
+      };
+      const gap = (sec, len, q = {}) => {
+        const w = Math.round(len * v), x = startX + sec * v, o = add(this.add.image(x, GROUND - 8, own('gap_' + w, () => JUMPART.gap(this.castName, w))).setOrigin(12 / (w + 24), 0).setScale(1 / D).setDepth(9), x);
+        if (JUMPART.wet(this.castName)) o.fluid = this.add.tileSprite(x + 3, GROUND + 3, w - 6, 36, own('fluid', () => JUMPART.fluid(this.castName))).setOrigin(0).setTileScale(1 / D).setDepth(21);
+        return Object.assign(o, { kind: 'gap', w }, q);
+      };
+      const spring = sec => { const x = startX + sec * v, o = add(this.add.image(x, GROUND + 5 - lift, 'spring').setOrigin(.5, 68 / 74).setScale(1 / D).setDepth(17), x); o.kind = 'spring'; return o; };
+      const chest = (sec, h) => { const x = startX + sec * v, o = add(this.add.image(x, GROUND - h - lift + 2, 'chest').setOrigin(.5, 70 / 74).setScale(1 / D).setDepth(18), x); o.kind = 'chest'; return o; };
+      return { v, startX, star, low, high, coin, plat, gap, spring, chest };
+    }
+    /* ---- Abenteuerlauf: rund zwoelf Sekunden mit Plattformen, Schluchten, Sprunghilfe und einer Truhe ---- */
+    planAdventure(hard) {
+      this.clearItems(); this.bumps = 0; this.cleanDone = false; this.runNo = (this.runNo || 0) + 1;
+      const { v, startX, star, low, high, coin, plat, gap, spring, chest } = this.kit(), h1 = this.mode === 'ground' ? 56 : 46, h2 = this.mode === 'ground' ? 106 : 86; let s = .1;   // schwebende Ninjas sind schon hoeher
+      const top = (a, len, h, box) => { if (box) { coin(a + .2, h + 99); chest(a + len - .28, h); } else [.2, .5, .8].forEach((d, i) => (i === 1 ? coin : star)(a + d, h + 99)); };
+      const PART = {
+        // zwei Stufen: vom Boden auf die erste, von dort auf die zweite
+        stairs: box => { plat(s, 1, h1, { first: 1 }); [.3, .62].forEach(d => star(s + d, h1 + 56)); plat(s + 1.1, 1.15, h2); top(s + 1.1, 1.15, h2, box); [.35, .7].forEach(d => star(s + 1.1 + d, 40)); s += 2.25 + .7; },
+        // Sprunghilfe schleudert auf eine hohe Plattform
+        boost: box => { spring(s + .15); star(s + .33, 140); star(s + .5, 184); plat(s + .55, 1.2, h2); top(s + .55, 1.2, h2, box); s += 1.75 + .7; },
+        gap: () => { gap(s + .3, .46); [.3, .53, .76].forEach((d, i) => star(s + d, i === 1 ? 138 : 121)); s += .76 + .75; },
+        // breite Schlucht mit einer Plattform in der Mitte
+        raft: () => { gap(s + .3, 1.5, { raft: 1 }); plat(s + .64, .86, 34, { sway: hard ? 7 : 0 }); [.95, 1.2].forEach((d, i) => (i ? coin : star)(s + d, 96)); s += 1.8 + .75; },
+        low: () => { const o = low(s + .35); [-.18, .02, .22].forEach((d, i) => star(s + .35 + d, i === 1 ? 138 : 121, o)); s += 1.35; },
+        high: () => { const o = high(s + .35); [.1, .25, .4].forEach(d => star(s + .35 + d, 26, o)); s += 1.4; }
+      };
+      const flip = this.advNo = ((this.advNo === undefined ? Math.floor(Math.random() * 2) : this.advNo) + 1) % 2, A = flip ? 'stairs' : 'boost', B = flip ? 'boost' : 'stairs';
+      const plan = [A, 'gap', 'low', B, 'high', hard ? 'raft' : 'gap']; if (Math.random() < .5) [plan[1], plan[2]] = [plan[2], plan[1]];
+      plan.forEach(k => PART[k](k === B)); this.goal = startX - this.nx + (s - .15) * v; this.advPlan = plan;
+    }
+    planRun(ms) {
+      const v = this.pace || 215, len = ms / 1000, startX = W + 40, way = (startX - this.nx) / v + .2; this.clearItems(); this.runNo = (this.runNo || 0) + 1;
+      this.bumps = 0; this.cleanDone = false; const { star, low, high } = this.kit();
       let s = .1, k = '';
       while (true) {
         k = this.nextStep(k); const end = k === 'salto' ? .32 : k === 'pair' ? .8 : .68;
@@ -1619,16 +1807,20 @@ const Stage = (() => {
         s += Math.random() * .12;
       }
     }
-    clearItems() { this.items.forEach(o => { if (o.rope) o.rope.destroy(); this.tweens.killTweensOf(o); o.destroy(); }); this.items = []; }
-    dropItem(o) { this.items.splice(this.items.indexOf(o), 1); if (o.rope) o.rope.destroy(); this.tweens.killTweensOf(o); o.destroy(); }
+    clearItems() { this.floor = 0; this.on = null; this.goal = 0; if (this.fall || this.jy > 0) { this.fall = null; this.jy = 0; this.vy = 0; } this.items.forEach(o => { if (o.rope) o.rope.destroy(); if (o.fluid) o.fluid.destroy(); this.tweens.killTweensOf(o); o.destroy(); }); this.items = []; }
+    dropItem(o) { this.items.splice(this.items.indexOf(o), 1); if (o.rope) o.rope.destroy(); if (o.fluid) o.fluid.destroy(); this.tweens.killTweensOf(o); o.destroy(); }
     // Pendeln, Schweben, Rollen und Wackeln. Der Anstoss kommt als Schwung obendrauf.
     moveItem(o, dt) {
-      if (o.kind === 'star') { if (!o.lost) { o.y = o.y0 + Math.sin(this.t * 5 + o.bx * .02) * 3; o.setScale(.5 * Math.cos(Math.sin(this.t * 3 + o.bx * .01) * .5), .5); } }
+      if (o.kind === 'star' || o.kind === 'coin') { if (!o.lost) { o.y = o.y0 + Math.sin(this.t * 5 + o.bx * .02) * 3; o.setScale(.5 * Math.cos(Math.sin(this.t * 3 + o.bx * .01) * .5), .5); } }
       else if (o.kind === 'high') {
         let a = calm ? 0 : Math.sin(this.t * 2.3 + o.spin) * .045; if (o.hit) { o.hitT += dt; a -= .36 * Math.sin(o.hitT * 9) * Math.exp(-o.hitT * 2.4); }
         if (o.free) { o.rotation = -a * 1.6; if (!calm) o.y = o.y0 + Math.sin(this.t * 2.6 + o.spin) * 3; }
         else { o.ox = -Math.sin(a) * o.len; o.y = Math.cos(a) * o.len; o.rotation = o.rope.rotation = a; }
-      } else if (!o.hit) {
+      } else if (o.kind === 'plat') {
+        if (o.sway && !calm) o.h = o.h0 + Math.sin(this.t * 2.4 + o.spin) * o.sway;
+        o.dip = (o.dip || 0) * Math.exp(-dt * 9); o.y = GROUND - o.h - this.lift() + o.dip;
+      } else if (o.kind === 'gap') { if (o.fluid) { o.fluid.x = o.bx + 3; o.fluid.tilePositionX = this.t * 26; } }
+      else if (o.kind === 'low' && !o.hit) {
         if (o.roll) o.rotation -= (this.speed > 20 ? this.speed * .35 + o.own : 0) * dt / o.roll;
         if (o.wob) { const w = Math.sin(this.t * 7 + o.spin) * .04; o.setScale(1.02 / D * (1 - w), 1.02 / D * (1 + w)); }
       }
@@ -1646,14 +1838,24 @@ const Stage = (() => {
       for (const o of this.items.slice()) {
         o.bx -= (this.speed + (o.own && !o.hit && this.speed > 20 ? o.own * this.speed / (this.pace || 215) : 0)) * dt; this.moveItem(o, dt);
         const small = this.st === 'roll' || this.st === 'duck', nx = this.bodyX, dx = Math.abs(o.x - nx), mid = GROUND + this.jy - (small ? 28 : 54);
+        if (this.fall) { if (o.x < -70 && !o.w) this.dropItem(o); continue; }
+        if (o.kind === 'coin' && dx < 30 && Math.abs(o.y - mid) < (small ? 40 : 54)) { this.pStar.explode(8, o.x, o.y); this.dropItem(o); if (this.onCoin) this.onCoin(); continue; }
+        if (o.kind === 'chest' && !o.open && dx < 32 && Math.abs(o.y - 30 - mid) < 62) { o.open = true; o.setTexture('chest_open'); this.pStar.explode(16, o.x, o.y - 40); this.tweens.add({ targets: o, scale: { from: 1.25 / D, to: 1 / D }, duration: 300, ease: 'Back.out' }); if (this.onChest) this.onChest(); }
+        if (o.kind === 'spring' && !o.used && dx < 26 && this.jy > -22 && this.vy >= 0 && !this.on) {
+          o.used = true; this.jy = -.1; this.floor = 0; this.vy = -575; this.saltos = 0; this.rot = 0; this.flip = Math.PI * 2; this.duckHeld = false; this.state('run', 'happy'); this.tweens.add({ targets: o, scaleY: { from: .3, to: 1 / D }, scaleX: { from: .62, to: 1 / D }, duration: 420, ease: 'Elastic.out' }); this.pStar.explode(6, o.x, GROUND - 40); if (this.onSpring) this.onSpring();
+        }
         if (o.kind === 'star' && !o.lost && dx < 28 && Math.abs(o.y - mid) < (small ? 36 : 52)) { this.pStar.explode(5, o.x, o.y); this.dropItem(o); if (this.onStar) this.onStar(); continue; }
         // kurz vorher den passenden Knopf aufleuchten lassen (nur bei den ersten Hindernissen)
-        if (o.kind !== 'star' && !o.cued && o.x - nx < 165) { o.cued = true; this.cues = (this.cues || 0) + 1; if (this.cues <= calmTip && this.onCue) this.onCue(o.kind); }
+        if (/low|high/.test(o.kind) && !o.cued && o.x - nx < 165) { o.cued = true; this.cues = (this.cues || 0) + 1; if (this.cues <= calmTip && this.onCue) this.onCue(o.kind); }
+        // Schlucht und erste Stufe einer Plattform: Springen-Knopf leuchtet etwas frueher
+        if ((o.kind === 'gap' || o.first) && !o.cued && o.x - nx < (o.first ? 60 : 105)) { o.cued = true; this.gapCues = (this.gapCues || 0) + 1; if (this.gapCues <= 12 && this.onCue) this.onCue('low'); }
         const bump = o.kind === 'low' ? dx < 18 && this.jy > -12 : o.kind === 'high' ? dx < 20 && !(small && this.jy > -58) : false;
         if (bump && !o.hit) this.bumpItem(o);
-        if (o.kind !== 'star' && !o.passed && o.x < nx - 30) { o.passed = true; if (!this.bumps && !this.cleanDone && !this.items.some(q => q.kind !== 'star' && !q.passed)) { this.cleanDone = true; if (this.onClean) this.onClean(); } }
-        if (o.x < -70 || (o.lost && o.alpha < .02)) this.dropItem(o);
+        const must = q => /low|high|gap/.test(q.kind); if (must(o) && !o.passed && o.x + (o.w || 0) < nx - 30) { o.passed = true; if (!this.bumps && !this.cleanDone && !this.items.some(q => must(q) && !q.passed)) { this.cleanDone = true; if (this.onClean) this.onClean(); } }
+        if (o.x + (o.w || 0) < -70 || (o.lost && o.alpha < .02)) this.dropItem(o);
       }
+      // Ziel des Abenteuerlaufs erreicht (die Szene bestimmt das Ende, nicht die Uhr)
+      if (this.goal > 0 && (this.goal -= this.speed * dt) <= 0) { this.goal = 0; if (this.onGoal) this.onGoal(); }
     }
   }
 
@@ -1675,7 +1877,7 @@ const Stage = (() => {
       const name = SCENERY.has(w.name) ? w.name : 'Wald'; sc.mode = mode === 'ground' ? 'ground' : mode;
       if (sc.bg !== name) {
         if (!sc.textures.exists('sky_' + name)) sc.paint(name);
-        sc.sky.setTexture('sky_' + name); for (const k in sc.lay) sc.lay[k].setTexture(k + '_' + name).setTileScale(1 / D); const old = sc.bg; sc.bg = name; sc.resize();
+        sc.sky.setTexture('sky_' + name); for (const k in sc.lay) sc.lay[k].setTexture(k + '_' + name).setTileScale(1 / D); sc.bits.forEach(q => q.setTexture('ground_' + name).setTileScale(1 / D)); const old = sc.bg; sc.bg = name; sc.resize();
         // Bilder der verlassenen Welt freigeben, sonst waechst der Speicher mit jeder Welt
         if (old !== 'Wald') { sc.textures.remove('sky_' + old); for (const k in sc.lay) sc.textures.remove(k + '_' + old); }
         sc.setWeather(name); sc.clouds.setVisible(sc.look[name].clouds);
@@ -1726,18 +1928,20 @@ const Stage = (() => {
     kill: later(() => { const f = sc.foe; if (!f) return; f.alive = false; sc.foe = null; const sh = sc.foeShadow; sh.setVisible(false); sc.pPuff.explode(f.boss ? 24 : 10, f.x, GROUND - 30); sc.pVoid.explode(f.boss ? 30 : 14, f.x, GROUND - 50); sc.pStar.explode(f.boss ? 30 : 10, f.x, GROUND - 60); if (f.boss) { sc.shake(420, .014); sc.tweens.add({ targets: sc.dusk, alpha: 0, duration: 900 }); }
       sc.tweens.add({ targets: f, x: f.x + 120, angle: 420, scale: .25, duration: 620, ease: 'Quad.out' }); sc.tweens.add({ targets: f, y: f.y - 170, duration: 620, ease: 'Quad.out', onComplete: () => { f.destroy(); sh.destroy(); } }); }),
     run: later((ms, play, pace) => { sc.pace = pace || 215; sc.state('run', 'happy'); wait(700, () => { if (sc.st === 'run') sc.mood('fight'); }); sc.targetSpeed = sc.pace; if (play) sc.planRun(ms); }),
+    adventure: later((pace, hard, txt) => { api.run(0, false, pace); sc.planAdventure(hard); const o = sc.label(W / 2, GROUND - 150, txt, '#ffe26b', 27); sc.tweens.killTweensOf(o); o.setScale(1); sc.tweens.add({ targets: o, scale: { from: .4, to: 1 }, duration: 220, ease: 'Back.out' }); sc.tweens.add({ targets: o, y: '-=30', alpha: 0, delay: 1250, duration: 380, onComplete: () => o.destroy() }); }),
     stop: later(() => { sc.targetSpeed = 0; sc.clearItems(); if (sc.st === 'run') sc.state('idle'); }),
     // Springen, zweimal tippen = Salto. Aus der Rolle heraus geht der Sprung auch.
     jump: later(() => {
       if (!/run|roll|duck/.test(sc.st) || sc.paused || sc.inMenu) return;
-      if (sc.jy === 0) { sc.duckHeld = false; sc.rot = 0; sc.state('run'); sc.vy = -485; sc.jy = -.1; sc.pDust.explode(4, sc.nin.x, GROUND); }
+      if (sc.fall) return;
+      if (sc.grounded()) { sc.duckHeld = false; sc.rot = 0; sc.state('run'); sc.vy = -485; sc.jy = sc.floor - .1; sc.on = null; sc.pDust.explode(4, sc.nin.x, GROUND + sc.floor); sc.floor = 0; }
       else if (sc.saltos < 1) { sc.saltos++; sc.state('run'); sc.rot = 0; sc.vy = -430; sc.flip = Math.PI * 2; sc.pStar.explode(5, sc.bodyX, GROUND + sc.jy - 20); }
     }),
     // Rollen; gedrueckt halten = geduckt weiterlaufen; in der Luft = Flugrolle nach vorn
     roll: later(down => {
       sc.duckHeld = !!down; if (!down) return;
-      if (!/run|duck/.test(sc.st) || sc.paused || sc.inMenu) return;
-      sc.after = 'run'; sc.flip = 0; sc.rot = 0; sc.state('roll'); if (sc.jy < 0) { sc.vy = Math.max(sc.vy, sc.overhead() ? 420 : 210); sc.tweens.add({ targets: sc, dash: 40, duration: 230, yoyo: true, ease: 'Sine.out' }); } else sc.pDust.explode(5, sc.nin.x, GROUND);
+      if (!/run|duck/.test(sc.st) || sc.paused || sc.inMenu || sc.fall) return;
+      sc.after = 'run'; sc.flip = 0; sc.rot = 0; sc.state('roll'); if (!sc.grounded()) { sc.vy = Math.max(sc.vy, sc.overhead() ? 420 : 210); sc.tweens.add({ targets: sc, dash: 40, duration: 230, yoyo: true, ease: 'Sine.out' }); } else sc.pDust.explode(5, sc.nin.x, GROUND + sc.floor);
     }),
     // Boss besiegt: Salto auf der Stelle, dann Jubel
     victory: later(() => { sc.targetSpeed = 0; sc.clearItems(); sc.hover = false; wait(260, () => { sc.dash = 0; sc.state('run', 'happy'); sc.vy = -500; sc.jy = -.1; sc.flip = Math.PI * 2; wait(780, () => { sc.flip = 0; sc.rot = 0; sc.state('cheer', 'happy'); }); }); }),
@@ -1749,6 +1953,7 @@ const Stage = (() => {
     item: later(kind => { const key = { '💣': 'bomb', '🛡️': 'shieldicon', '⏳': 'hourglass' }[kind]; if (!key) return; const o = sc.add.image(sc.nx + 20, GROUND - 120, key).setDepth(33).setScale(.1); sc.tweens.add({ targets: o, scale: 1.1, duration: 200, ease: 'Back.out' }); if (key === 'bomb') sc.tweens.add({ targets: o, x: sc.foeX(), angle: 360, delay: 210, duration: 270, onComplete: () => { o.destroy(); sc.impact(sc.foeX(), GROUND - 50, true); sc.pPuff.explode(12, sc.foeX(), GROUND - 40); } }); else sc.tweens.add({ targets: o, alpha: 0, y: '-=26', delay: 420, duration: 260, onComplete: () => o.destroy() }); }),
     pause: later(on => { sc.paused = !!on; if (on) { sc.tweens.pauseAll(); sc.time.paused = true; } else { sc.tweens.resumeAll(); sc.time.paused = false; } }),
     sleep(on) { if (game && ready) on ? game.loop.sleep() : game.loop.wake(); },
+    prize: later((key, txt) => { const x = sc.bodyX + 92, y = Math.max(122, GROUND + sc.jy - 92); sc.label(x + 26, y, txt, '#ffe26b', 26); const o = sc.add.image(x - 14, y, key).setDepth(34).setScale(.1); sc.tweens.add({ targets: o, scale: .42, duration: 200, ease: 'Back.out' }); sc.tweens.add({ targets: o, y: '-=38', alpha: 0, delay: 430, duration: 420, onComplete: () => o.destroy() }); }),
     cheerRun: later(txt => sc.label(Math.max(sc.nx + 60, W * .42), GROUND - 158, txt, '#ffe26b', 24)),
     on(k, f) { later(() => { sc[k] = f; })(); },
     // Position ueber den Koepfen fuer die Sprechblasen (Anteil der Szenenbreite)
@@ -1965,6 +2170,10 @@ const Sound = (() => {
     wheel: () => { let t = 0, g = .045; while (t < 2.9) { d1('wood', t, .7, 1.1); t += g; g *= 1.085; } },
     jump: () => { whoosh(0, .16, 500, 1700, .2, 2.4); sweep(0, .13, 330, 660, .11); }, roll: () => { whoosh(0, .3, 1300, 320, .3, 2); d1('shake', .1, .9, .7); d1('shake', .22, .8, .7); },
     whirl: () => { dip(.7, .6); [0, .11, .22, .33].forEach((t, i) => whoosh(.19 + t, .17, 700 + i * 260, 3600 + i * 600, .34)); }, bump: () => { d1('tom', 0, .9, .8); sweep(0, .16, 240, 120, .14, 'triangle'); },
+    coin: () => { n1('glock', inKey(5, 1), 0, .5, .12, .2); n1('glock', inKey(8, 1), .07, .62, .6, .3); },
+    spring: () => { sweep(0, .26, 190, 980, .16, 'triangle'); d1('tom', 0, .6, 1.3); whoosh(.04, .22, 600, 2400, .16, 2); },
+    fall: () => { sweep(0, .3, 520, 130, .13, 'triangle'); whoosh(.16, .3, 1500, 260, .4, 1.2); d1('low', .16, .5, 1.1); whoosh(.62, .28, 500, 2600, .34, 1.5); sweep(.62, .26, 220, 760, .12, 'triangle'); },
+    chest: () => { d1('wood', 0, .8, .8); [1, 3, 5, 8, 10].forEach((d, i) => { n1('harp', inKey(d), .06 + i * .06, .75); n1('glock', inKey(d, 1), .1 + i * .06, .4, .6, .35); }); },
     clean: () => { [1, 3, 5, 8].forEach((d, i) => n1('glock', inKey(d, 1), i * .075, .5, .5, .25)); },
     star: () => { const t = ac.currentTime; starRun = t - starAt < 1.3 ? Math.min(starRun + 1, 9) : 0; starAt = t; const d = [1, 2, 3, 5, 6, 8, 9, 10, 12, 13][starRun]; n1('glock', inKey(d, 1), 0, .42, .4, .25); },
     worldclear: () => { dip(.12, 2.1); [[1, 0], [1, .14], [1, .28], [3, .42], [5, .7], [8, .98]].forEach(([d, t], i, a) => { n1('brass', inKey(d, -1) + (0), t, .95, i === a.length - 1 ? 1.1 : .15, .4); n1('glock', inKey(d, 0), t, .4); }); [3, 5].forEach(d => n1('brass', inKey(d, 0), .98, .6, 1.1, .4)); d1('cym', .98, 1, 1, .4); d1('low', .98, 1); },
@@ -2039,7 +2248,7 @@ const Sound = (() => {
             halfQuestion: (n) => `Die Hälfte von ${n} = ?`, doubleQuestion: (n) => `Das Doppelte von ${n} = ?`,
             waveLabel: (w, wave) => `${w} - Welle ${wave}/10`,
             comboPhrases: ["Ich bin nicht zu stoppen!", "Zu einfach!", "Weiter so!", "Das war stark!", "Nächster bitte!"],
-            nextBtn: "Weiter ➡️", promotionStartBtn: "Los geht's! ⚔️", battleLabel: "⚔️ Kampf!", jumpLabel: "Springen", jumpHint: "2× tippen: Salto", rollLabel: "Rollen", cleanRun: "Super Lauf! +5", rollHint: "Halten: ducken", rightWas: "Richtig ist:", notQuite: n => `Leider falsch: ${n}.`, pauseHint: "Pause geht beim Laufen!",
+            nextBtn: "Weiter ➡️", promotionStartBtn: "Los geht's! ⚔️", battleLabel: "⚔️ Kampf!", jumpLabel: "Springen", jumpHint: "2× tippen: Salto", rollLabel: "Rollen", cleanRun: "Super Lauf! +5", advTitle: "Abenteuerlauf!", chestCoins: "+2", rollHint: "Halten: ducken", rightWas: "Richtig ist:", notQuite: n => `Leider falsch: ${n}.`, pauseHint: "Pause geht beim Laufen!",
             storyBtn: "📖 Story", guardianStartBtn: "Als Wächter weiterspielen! 🛡️",
             finalPrepTitle: "Letzte Vorbereitung ⚔️", finalPrepBtn: "Weiter ➡️",
             finalPrepText: "Fürst Null wartet. Rüste dich jetzt aus - danach gibt es kein Zurück!",
@@ -2106,7 +2315,7 @@ const Sound = (() => {
             halfQuestion: (n) => `Half of ${n} = ?`, doubleQuestion: (n) => `Double of ${n} = ?`,
             waveLabel: (w, wave) => `${w} - Wave ${wave}/10`,
             comboPhrases: ["I can't be stopped!", "Too easy!", "Keep it up!", "That was strong!", "Next one, please!"],
-            nextBtn: "Next ➡️", promotionStartBtn: "Let's go! ⚔️", battleLabel: "⚔️ Battle!", jumpLabel: "Jump", jumpHint: "Tap twice: flip", rollLabel: "Roll", cleanRun: "Great run! +5", rollHint: "Hold: duck", rightWas: "The answer is:", notQuite: n => `Not quite: ${n}.`, pauseHint: "Pause while running!",
+            nextBtn: "Next ➡️", promotionStartBtn: "Let's go! ⚔️", battleLabel: "⚔️ Battle!", jumpLabel: "Jump", jumpHint: "Tap twice: flip", rollLabel: "Roll", cleanRun: "Great run! +5", advTitle: "Adventure run!", chestCoins: "+2", rollHint: "Hold: duck", rightWas: "The answer is:", notQuite: n => `Not quite: ${n}.`, pauseHint: "Pause while running!",
             storyBtn: "📖 Story", guardianStartBtn: "Continue as Guardian! 🛡️",
             finalPrepTitle: "Final Preparation ⚔️", finalPrepBtn: "Continue ➡️",
             finalPrepText: "Lord Zero awaits. Gear up now - there is no going back!",
@@ -2254,6 +2463,7 @@ const Sound = (() => {
     let shieldActive = false, isPaused = false, cameFromPause = false, isMuted = false, pauseRequested = false;
     let restoreTaskMemory = null; // Aufgaben-Gedächtnis, das beim Weiterspielen übernommen wird
     let cameFromFinalPrep = false; // Shop wurde aus der Rüstkammer vor dem Endkampf geöffnet
+    let advance = null, advanceAt = 0, advanceLeft = 0;   // nächster Schritt nach dem Lauf; Restzeit während einer Pause
     let pendingAdvance = null;     // laufender Übergang zur nächsten Welle (abbrechbar)
     let currentQuestionText = ""; // Merkt sich den Aufgabentext, um ihn z.B. nach einem Schild-Block wieder anzuzeigen
     let currentWorld = 1; 
@@ -2871,7 +3081,8 @@ const Sound = (() => {
             pauseRequested = false; 
             document.getElementById('pause-overlay').style.display = 'none'; 
             Stage.pause(false);
-            if (!walkPhase) startTimer(); 
+            if (advanceLeft) { armAdvance(advanceLeft); advanceLeft = 0; }
+            else if (!walkPhase) startTimer(); 
             updateUI(); 
             return; 
         } 
@@ -2885,6 +3096,8 @@ const Sound = (() => {
     function engagePause() {
         isPaused = true; 
         pauseRequested = false; 
+        // Pause hält auch den Lauf an - vorher lief die Uhr weiter und der Gegner erschien während der Pause
+        if (walkPhase && pendingAdvance) { clearTimeout(pendingAdvance); pendingAdvance = null; advanceLeft = Math.max(200, advanceAt - Date.now()); }
         document.getElementById('pause-btn').classList.remove('pause-pending'); 
         clearInterval(timerInterval); 
         document.getElementById('pause-overlay').style.display = 'flex'; 
@@ -2924,6 +3137,7 @@ const Sound = (() => {
         // Gegner erscheinen lässt - inklusive Zeitlimit. Genau dadurch lief das Spiel im
         // Hintergrund weiter, während der Spieler im Shop war, und es ging ein Leben verloren.
         if (pendingAdvance) { clearTimeout(pendingAdvance); pendingAdvance = null; }
+        advance = null; advanceLeft = 0;
         walkPhase = false;
         document.getElementById('pause-btn').style.visibility = 'visible';
         isPaused = false; 
@@ -3204,10 +3418,16 @@ const Sound = (() => {
         Stage.skin(appData.equippedSkinIndex);
     }
 
-    function startWalking(ms, playable) {
+    // Zweimal pro Welt ein längerer Lauf mit Plattformen und Schluchten: zur Halbzeit und vor dem Boss.
+    // Die übrigen Läufe bleiben kurz, damit das Rechnen im Mittelpunkt steht.
+    const isAdventure = () => currentWorld !== 16 && (currentEnemyCount === 5 || currentEnemyCount === 9);
+    function armAdvance(ms) { advanceAt = Date.now() + ms; pendingAdvance = setTimeout(() => { pendingAdvance = null; const go = advance; advance = null; if (go) go(); }, ms); }
+
+    function startWalking(ms, playable, adventure) {
         document.getElementById('scenery').classList.add('walking');   // steuert auch das Musiktempo
         document.getElementById('game-screen').classList.toggle('running', !!playable);
-        if (playable) Stage.run(ms, true, selectedGrade === '1-2' ? 180 : 215); else Stage.victory();   // nach dem Boss: Salto und Jubel
+        if (adventure) Stage.adventure(selectedGrade === '1-2' ? 180 : 215, selectedGrade === '3-4' && currentWorld > 2, T[currentLang].advTitle);
+        else if (playable) Stage.run(ms, true, selectedGrade === '1-2' ? 180 : 215); else Stage.victory();   // nach dem Boss: Salto und Jubel
     }
 
     function stopWalking() {
@@ -3853,8 +4073,10 @@ const Sound = (() => {
                 // FIX (Tester-Punkt 1): Die Laufphase dauert so lange, bis alle Sprechblasen
                 // ausgeblendet sind - erst dann erscheint der nächste Gegner bzw. das nächste Level.
                 // Mindestens 4,6 s: So lange lohnt sich die spielbare Laufphase
-                const walkDelay = Math.max(walkPhase ? 4600 : 3100, speechHideAt - Date.now() + 250);
-                startWalking(walkDelay, walkPhase);
+                // Der Abenteuerlauf endet am Ziel (onGoal); die Uhr ist dort nur das Sicherheitsnetz
+                const adventure = walkPhase && isAdventure();
+                const walkDelay = adventure ? 45000 : Math.max(walkPhase ? 4600 : 3100, speechHideAt - Date.now() + 250);
+                startWalking(walkDelay, walkPhase, adventure);
                 
                 // FIX (Tester): Der Fortschritt wird SOFORT verbucht, nicht erst wenn der
                 // nächste Gegner erscheint. Sonst speicherte "Hauptmenü" mitten in der
@@ -3865,10 +4087,8 @@ const Sound = (() => {
                 saveGameProgress();
                 
                 // Der Übergang wird gemerkt, damit exitToMainMenu() ihn abbrechen kann.
-                pendingAdvance = setTimeout(() => { 
-                    pendingAdvance = null;
-                    if (bossBesiegt) worldCompleted(); else spawnEnemy(); 
-                }, walkDelay);
+                advance = () => { if (bossBesiegt) worldCompleted(); else spawnEnemy(); };
+                armAdvance(walkDelay);
             }
         }, finisher ? 1120 : 720);
     }
@@ -4285,6 +4505,17 @@ const Sound = (() => {
         document.addEventListener('pointerdown', ev => { const t = ev.target.closest && ev.target.closest('button, .shop-item'); if (!t || t.disabled || t.closest('#run-pad') || !audioCtx) return; playRetroSound(t.classList.contains('num-btn') ? 'key' : 'tap'); });
         // Lauf ohne Anstossen: kleiner Bonus, aber weniger als eine richtige Antwort (10)
         Stage.on('onClean', () => { score += 5; playRetroSound('clean'); updateUI(); Stage.cheerRun(T[currentLang].cleanRun); });
+        // Abenteuerlauf: Münzen gibt es nur oben auf den Plattformen und in der Truhe
+        const purse = n => { coins += n; appData.totalCoins += n; };
+        Stage.on('onCoin', () => { purse(1); playRetroSound('coin'); updateUI(); });
+        Stage.on('onSpring', () => playRetroSound('spring'));
+        Stage.on('onFall', () => playRetroSound('fall'));
+        Stage.on('onChest', () => {
+            const k = Math.random() < .2 ? ['bomb', 'shield', 'hourglass'][Math.floor(Math.random() * 3)] : '';
+            if (k) { appData.inventory[k]++; Stage.prize({ bomb: 'bomb', shield: 'shieldicon', hourglass: 'hourglass' }[k], '+1'); } else { purse(2); Stage.prize('coin', T[currentLang].chestCoins); }
+            playRetroSound('chest'); saveAllData(); updateUI();
+        });
+        Stage.on('onGoal', () => { if (!pendingAdvance || !walkPhase) return; clearTimeout(pendingAdvance); pendingAdvance = null; saveAllData(); const go = advance; advance = null; if (go) go(); });
         Stage.on('onStar', () => { score += 1; playRetroSound('star'); updateUI(); });
         const busy = ev => !walkPhase || isPaused || (ev && ev.target.closest && ev.target.closest('#ui-bar'));
         const jump = ev => { if (busy(ev)) return; if (ev) ev.preventDefault(); playRetroSound('jump'); Stage.jump(); };
