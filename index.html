@@ -68,7 +68,9 @@ h1 { font-size: 28px; text-shadow: 0 3px 0 var(--ink); } h2 { font-size: 23px; t
 #ui-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 7px; padding: 9px 10px 0; font: 400 16px 'Mochiy', sans-serif; }
 #ui-bar > div:not(:last-child) { background: rgba(29,26,56,.82); border-radius: 18px; height: 34px; padding: 0 11px; display: flex; align-items: center; gap: 5px; font-family: 'Mochiy', sans-serif; white-space: nowrap; }
 #lives-display { font-size: 17px; gap: 1px !important; } #lives-display .ico { margin-right: 1px; }
-#ui-bar > div:last-child { margin-left: auto; display: flex; gap: 7px; }
+#ui-bar > div:last-child { margin-left: auto; display: flex; gap: 7px; flex: none; } #ui-bar > div { flex: none; }
+#ui-bar.tight { gap: 5px; } #ui-bar.tight > div:not(:last-child) { padding: 0 8px; gap: 3px; } #ui-bar.tight > div:last-child { gap: 5px; } #ui-bar.few #lives-display { gap: 4px !important; font-size: 16px; } #ui-bar.small { font-size: 14px; gap: 4px; } #ui-bar.small > div:not(:last-child) { padding: 0 6px; font-size: 14px; } #ui-bar.small .ico { width: 17px; height: 17px; }
+#ui-bar.mini { gap: 3px; padding-left: 6px; } #ui-bar.mini > div:not(:last-child) { padding: 0 5px; font-size: 12.5px; gap: 2px; } #ui-bar.mini .round { width: 34px; height: 34px; } #ui-bar.mini > div:last-child { gap: 3px; }
 #ui-bar .round { width: 38px; height: 38px; font-size: 16px; }
 .pause-btn { --c: var(--gold) !important; --d: var(--gold-d) !important; }
 .lives-hit { animation: heartDistress .4s ease-in-out 3; }
@@ -3379,13 +3381,27 @@ const Sound = (() => {
         spawnEnemy(); 
     }
 
+    // Die obere Leiste passt immer ganz aufs Bild, egal wie viele Herzen, Münzen und Sterne:
+    // erst enger, dann die Herzen als Zahl, zuletzt etwas kleinere Schrift. Vorher wurde der
+    // Pause-Knopf bei großen Zahlen aus dem Bild geschoben.
+    function fitHud() {
+        const bar = document.getElementById('ui-bar'), hearts = document.getElementById('lives-display');
+        for (const step of ['', 'tight', 'tight few', 'tight few small', 'tight few small mini']) {
+            bar.className = step;
+            hearts.innerText = step.includes('few') && lives > 1 ? '❤️ ' + lives : '❤️ '.repeat(lives);
+            iconize(bar);   // Symbole sofort einsetzen, sonst stimmt die gemessene Breite nicht
+            const last = bar.lastElementChild;     // rechter Rand der Knöpfe, mit Abstand zum Bildrand
+            if (!bar.clientWidth || last.offsetLeft + last.offsetWidth <= bar.clientWidth - 8) return;
+        }
+    }
+
     function updateUI() {
-        document.getElementById('lives-display').innerText = '❤️ '.repeat(lives); 
         // FIX: Im Spiel wird jetzt der Gesamt-Münzstand angezeigt (identisch mit dem Shop).
         // Vorher wurden hier nur die Runden-Münzen angezeigt, wodurch Käufe im Shop
         // scheinbar "nicht abgezogen" wurden.
         document.getElementById('coins-display').innerText = '🪙 ' + appData.totalCoins; 
         document.getElementById('score-display').innerText = '⭐ ' + score;
+        fitHud();
         
         const worldObj = worldsConfig[(currentWorld - 1) % worldsConfig.length];
         // Im Endkampf gegen Fürst Null ein eigenes Label statt "Welle X/10" (Punkt 8)
@@ -4629,7 +4645,7 @@ const Sound = (() => {
         const cap = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
         if (cap && cap.addListener) cap.addListener('backButton', goBack);
         else if (window.matchMedia && matchMedia('(display-mode: standalone)').matches) { history.pushState(1, ''); window.addEventListener('popstate', () => { history.pushState(1, ''); goBack(); }); }
-        window.addEventListener('resize', fitQuestion); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitQuestion);
+        window.addEventListener('resize', () => { fitQuestion(); if (document.getElementById('game-screen').classList.contains('active')) fitHud(); }); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitQuestion);
         // Direkt im Bild: tippen = springen, nach unten wischen = rollen
         let sy = null; const scn = document.getElementById('scenery');
         scn.addEventListener('pointerdown', ev => { if (!busy(ev)) sy = ev.clientY; });
