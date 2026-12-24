@@ -57,8 +57,8 @@ jobs:
       # Build-Nummer: Laufnummer + Versuch (z. B. 7.1, beim "Re-run" 7.2).
       # So ist jede Nummer einmalig - App Store Connect lehnt doppelte Nummern ab.
       BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
-      # Hintergrundfarbe des Startbildschirms = Randfarbe des App-Icons
-      SPLASH_BG: '0A0B0C'
+      # Hintergrundfarbe des Startbildschirms = Grundfarbe von splash-source.png
+      SPLASH_BG: '1B2358'
 
     steps:
       - name: Code auschecken
@@ -350,7 +350,7 @@ jobs:
             | grep -E '^\s+(CODE_SIGN_IDENTITY|CODE_SIGN_STYLE|DEVELOPMENT_TEAM|PROVISIONING_PROFILE_SPECIFIER|MARKETING_VERSION|CURRENT_PROJECT_VERSION|PRODUCT_BUNDLE_IDENTIFIER|TARGETED_DEVICE_FAMILY) =' || true
 
       # Icon: genau EIN 1024er-PNG ohne Transparenz (sonst lehnt Apple den Upload ab).
-      # Startbildschirm: Ninja mittig auf dunklem Grund statt Capacitor-Platzhalter.
+      # Startbildschirm: Logo und Ninja mittig auf dunkelblauem Grund (splash-source.png) statt Capacitor-Platzhalter.
       - name: App-Icon und Startbildschirm einbinden
         run: |
           set -euo pipefail
@@ -362,12 +362,10 @@ jobs:
           sips -s format jpeg -s formatOptions 100 icon-source-1024.png --out "$TMP/icon.jpg" > /dev/null
           sips -s format png -z 1024 1024 "$TMP/icon.jpg" --out "$ICON_DIR/AppIcon-512@2x.png" > /dev/null
 
-          # Splash: Icon auf 900 px, dann auf 2732 x 2732 mit Hintergrundfarbe auffuellen.
-          # (Auf dem iPhone wird links/rechts beschnitten - 900 px bleiben sicher sichtbar.)
-          sips -z 900 900 "$TMP/icon.jpg" --out "$TMP/splash-icon.jpg" > /dev/null
-          sips -p 2732 2732 --padColor "$SPLASH_BG" "$TMP/splash-icon.jpg" --out "$TMP/splash.jpg" > /dev/null
+          # Splash: fertiges Bild mit 2732 x 2732 Pixeln. Auf dem iPhone wird links und rechts
+          # beschnitten, Logo und Ninja liegen deshalb in den mittleren 900 Pixeln.
           for F in splash-2732x2732.png splash-2732x2732-1.png splash-2732x2732-2.png; do
-            sips -s format png "$TMP/splash.jpg" --out "$SPLASH_DIR/$F" > /dev/null
+            cp splash-source.png "$SPLASH_DIR/$F"
           done
 
           # Kontrolle: Groessen und kein Alpha-Kanal
