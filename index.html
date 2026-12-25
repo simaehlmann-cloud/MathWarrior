@@ -298,7 +298,7 @@ input { font: 800 20px 'Grandstander', sans-serif; user-select: text; -webkit-us
                     Simon Mählmann<br>
                     Oderstraße 13, 28844 Weyhe, Germany<br>
                     <a href="mailto:smaehlmann.appdev@gmail.com" style="color:#ffd32a;">smaehlmann.appdev@gmail.com</a><br>
-                    <a href="https://simaehlmann-cloud.github.io/MathWarrior/impressum.html" target="_blank" rel="noopener" style="color:#ffd32a;">Legal notice</a> &nbsp;·&nbsp; <a href="https://simaehlmann-cloud.github.io/MathWarrior/datenschutz.html" target="_blank" rel="noopener" style="color:#ffd32a;">Privacy policy</a>
+                    <a href="https://simaehlmann-cloud.github.io/MathWarrior/impressum.html" target="_blank" rel="noopener" style="color:#ffd32a;">Legal notice</a> &nbsp;·&nbsp; <a href="https://simaehlmann-cloud.github.io/MathWarrior/privacy.html" target="_blank" rel="noopener" style="color:#ffd32a;">Privacy policy</a>
                 </div>
             </div>
             
@@ -2216,7 +2216,10 @@ const Sound = (() => {
   };
 
   return {
-    start(ctx, getState) { if (ac) return; graph(ctx); state = getState; need(['glock:80', 'glock:85', 'glock:90', 'wood', 'kick', 'snare', 'low']); timer = setInterval(tick, 50); },
+    start(ctx, getState) {
+      // Neue Tonausgabe nach einer Unterbrechung: Klaenge bleiben erhalten, die Musik setzt am selben Takt wieder ein
+      if (ac) { if (ac === ctx) return; const o = cur; graph(ctx); cur = null; starAt = -9; if (o) { startSong(o.id, ctx.currentTime + .12); cur.step = o.step - o.step % 16; cur.pass = o.pass; } return; }
+      graph(ctx); state = getState; need(['glock:80', 'glock:85', 'glock:90', 'wood', 'kick', 'snare', 'low']); timer = setInterval(tick, 50); },
     fx(name) { if (ac && FX[name]) try { FX[name](); } catch (e) {} },
     mute(on) { if (ac) out.gain.setTargetAtTime(on ? 0 : .9, ac.currentTime, .03); },
     // nur fuer Tests: ein Stueck ohne Lautsprecher berechnen
@@ -2426,12 +2429,14 @@ const Sound = (() => {
     /* =========================================
        ELTERN-BEREICH (externer Verweis hinter Rechensperre)
     ========================================= */
-    const PARENT_URL = 'https://simaehlmann-cloud.github.io/MathWarrior/eltern.html';
+    // Auf iPhone und iPad fuehrt der Knopf zur Hilfeseite ohne PayPal (Apple-Richtlinie 3.1.1)
+    const SITE = 'https://simaehlmann-cloud.github.io/MathWarrior/';
+    const parentUrl = () => APPLE_TOUCH ? SITE + (currentLang === 'en' ? 'support.html' : 'hilfe.html') : SITE + 'eltern.html';
     let pgAnswer = 0;
-    let pgTargetUrl = PARENT_URL; // Ziel, das nach richtiger Antwort geoeffnet wird
+    let pgTargetUrl = ''; // Ziel, das nach richtiger Antwort geoeffnet wird
 
     function openParentGate(targetUrl) {
-        pgTargetUrl = (typeof targetUrl === 'string' && targetUrl) ? targetUrl : PARENT_URL;
+        pgTargetUrl = (typeof targetUrl === 'string' && targetUrl) ? targetUrl : parentUrl();
         // Zweistellig mal zweistellig: fuer Klasse 1-4 sicher nicht im Kopf loesbar
         const a = 12 + Math.floor(Math.random() * 38);   // 12 bis 49
         const b = 13 + Math.floor(Math.random() * 37);   // 13 bis 49
@@ -2459,8 +2464,8 @@ const Sound = (() => {
 
         if (raw !== '' && Number.isFinite(val) && val === pgAnswer) {
             closeParentGate();
-            const ziel = pgTargetUrl || PARENT_URL;
-            pgTargetUrl = PARENT_URL;
+            const ziel = pgTargetUrl || parentUrl();
+            pgTargetUrl = '';
             if (ziel.indexOf('mailto:') === 0) {
                 // E-Mail: wie bisher ueber normale Navigation -> Mail-App
                 try { window.location.href = ziel; } catch(e) {}
@@ -2542,7 +2547,7 @@ const Sound = (() => {
         if (/Doppelte|Double/.test(text)) return 'doppelt';
         if (/Runde|Round/.test(text)) return 'runden';
         if (/=\s*\?\s*(s|min|m|km|cm)$/.test(text.trim())) return 'umrechnen';
-        const ops = (text.match(/[+\-×:]/g) || []).join('');
+        const ops = (text.match(/[+\-×:÷]/g) || []).join('');
         return ops.length > 1 ? 'gemischt' : (ops || 'sonst');
     }
     let speechHideAt = 0;          // Zeitpunkt, zu dem alle Sprechblasen ausgeblendet sind (Punkt 1)
@@ -2774,10 +2779,13 @@ const Sound = (() => {
                 const Ctx = window.AudioContext || window.webkitAudioContext;
                 if (!Ctx) { isMuted = true; return; }
                 audioCtx = new Ctx(); 
+                audioCtx.onstatechange = watchState;
                 startProceduralMusic(); 
+                audioWorked = true;
             } catch(e) { 
                 audioCtx = null; 
-                isMuted = true; 
+                // Hat der Ton schon einmal funktioniert, versucht es die naechste Beruehrung erneut
+                if (!audioWorked) isMuted = true; 
                 return; 
             }
         } 
@@ -2788,6 +2796,44 @@ const Sound = (() => {
             try { const pr = audioCtx.resume(); if (pr && pr.catch) pr.catch(function(){}); } catch(e) {}
         }
     }
+
+    /* TON-WIEDERHERSTELLUNG
+       Auf iPad und iPhone bleibt Web-Audio nach einer Unterbrechung (App gewechselt, Bildschirm
+       gesperrt, Anruf, Siri) manchmal fuer immer stumm. Das System meldet dabei teils weiter
+       "running", resume() bewirkt nichts (WebKit-Fehler 243727, 263627, 281566, 291892). Bisher
+       half nur, die App zu beenden. Deshalb wird die Tonausgabe jetzt neu aufgebaut:
+       - Apple-Geraete: nach jeder Unterbrechung bei der ersten Beruehrung
+       - alle Geraete: wenn die Uhr der Tonausgabe stehen bleibt (audioWatch)
+       - Ton-Knopf aus und wieder an baut ebenfalls neu auf
+       Die Musik laeuft am selben Takt weiter. */
+    const APPLE_TOUCH = !!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios') || /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    let audioWorked = false, audioStale = false, audioClock = -1, audioStill = 0, audioRenewed = 0;
+    const audioWanted = () => !!audioCtx && !isMuted && !appInBackground && !document.hidden;
+    function watchState() {
+        if (this !== audioCtx) return;
+        if (this.state === 'interrupted' || (this.state === 'suspended' && audioWanted())) audioStale = true;
+    }
+    function renewAudio() {
+        const old = audioCtx; if (!old) return;
+        audioCtx = null; audioStale = false; audioStill = 0; audioClock = -1; audioRenewed = performance.now();
+        old.onstatechange = null;
+        try { const c = old.close(); if (c && c.catch) c.catch(function(){}); } catch(e) {}
+        initAudio();
+    }
+    // Zweimal pro Sekunde: Laeuft die Uhr der Tonausgabe noch?
+    function audioWatch() {
+        if (!audioWanted()) { audioStill = 0; audioClock = -1; return; }
+        const t = audioCtx.currentTime;
+        if (t !== audioClock) { audioClock = t; audioStill = 0; return; }
+        audioStill++;
+        if (audioStill === 2) { try { const ctx = audioCtx, again = () => { if (ctx === audioCtx && audioWanted()) ctx.resume().catch(function(){}); }; ctx.suspend().then(again, again); } catch(e) {} }
+        else if (audioStill === 5) { if (performance.now() - audioRenewed > 8000) renewAudio(); else audioStale = true; }
+    }
+    setInterval(audioWatch, 500);
+    // Erst beim Loslassen: Nur dann erlaubt iOS sicher, neuen Ton zu starten
+    ['pointerup', 'touchend', 'keydown'].forEach(evt => document.addEventListener(evt, () => {
+        if (audioWanted() && (audioStale || audioStill >= 5) && performance.now() - audioRenewed > 1000) renewAudio();
+    }, true));
 
     // Alle Klaenge kommen aus music.js
     function playRetroSound(type) {
@@ -2824,7 +2870,7 @@ const Sound = (() => {
 
     function toggleMute() { 
         isMuted = !isMuted; 
-        if (!isMuted) initAudio(); 
+        if (!isMuted) { if (audioCtx && APPLE_TOUCH) renewAudio(); else initAudio(); }
         Sound.mute(isMuted);
         document.querySelectorAll('.mute-toggle').forEach(b => b.innerText = isMuted ? '🔇' : '🔊'); 
     }
@@ -2834,11 +2880,12 @@ const Sound = (() => {
     function pauseAudioForBackground() {
         if (typeof score === 'number') saveAllData();   // App wird weggewischt: Verdientes ist sicher
         appInBackground = true;
+        if (audioCtx && APPLE_TOUCH) audioStale = true;
         if (audioCtx) { try { audioCtx.suspend(); } catch(e) {} }
     }
     function resumeAudioForForeground() {
         appInBackground = false;
-        if (audioCtx && !isMuted) { try { audioCtx.resume(); } catch(e) {} }
+        if (audioCtx && !isMuted) { try { const pr = audioCtx.resume(); if (pr && pr.catch) pr.catch(function(){}); } catch(e) {} }
     }
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) pauseAudioForBackground(); else resumeAudioForForeground();
@@ -3637,7 +3684,9 @@ const Sound = (() => {
     function tPlus(a, b)  { return { text: `${a} + ${b} = ?`, answer: a + b }; }
     function tMinus(a, b) { return { text: `${a} - ${b} = ?`, answer: a - b }; }
     function tMul(a, b)   { return { text: `${a} × ${b} = ?`, answer: a * b }; }
-    function tDiv(a, b)   { return { text: `${a} : ${b} = ?`, answer: a / b }; }
+    // Englisch schreibt die Division mit ÷, Deutsch mit dem Doppelpunkt
+    const divSign = () => currentLang === 'en' ? '÷' : ':';
+    function tDiv(a, b)   { return { text: `${a} ${divSign()} ${b} = ?`, answer: a / b }; }
     function tFill(a, target) { return { text: `${a} + ▢ = ${target}`, answer: target - a }; }
     function tHalf(n)   { return { text: T[currentLang].halfQuestion(n), answer: n / 2 }; }
     function tDouble(n) { return { text: T[currentLang].doubleQuestion(n), answer: n * 2 }; }
@@ -3654,8 +3703,8 @@ const Sound = (() => {
             case 1: { const p = a * b, s = rnd(2, Math.max(2, p - 1));
                       return { text: `${a} \u00d7 ${b} - ${s} = ?`, answer: p - s }; }
             case 2: return { text: `${c} + ${a} \u00d7 ${b} = ?`, answer: c + a * b };
-            case 3: return { text: `${c} + ${d * q} : ${d} = ?`, answer: c + q };
-            default: return { text: `${d * q} : ${d} + ${c} = ?`, answer: q + c };
+            case 3: return { text: `${c} + ${d * q} ${divSign()} ${d} = ?`, answer: c + q };
+            default: return { text: `${d * q} ${divSign()} ${d} + ${c} = ?`, answer: q + c };
         }
     }
 
